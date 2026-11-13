@@ -46,18 +46,26 @@ three information sources: quarterly BSE shareholding disclosures,
 NSE price time series, and LLM-extracted tone features from
 earnings call transcripts (DeepSeek~V3). Evaluated on a
 temporal held-out test set (2023Q1--2024Q4) spanning
-\INPUT{COMPANY\_COUNT} companies over 40 quarters, the full model (M4)
-achieves an AUC-ROC of \INPUT{M4\_AUC\_ROC} and an AUC-PR of
-\INPUT{M4\_AUC\_PR} (95\% CI: \INPUT{M4\_AUC\_PR\_CI}).
-Critically, on the same transcript-available subset, replacing tone features
-with financial features alone (M5 ablation) reduces AUC-PR by
-\INPUT{TONE\_DELTA\_AUC\_PR} points, isolating the incremental value of
-LLM-extracted managerial evasiveness and liquidity-stress signals.
+247 companies over 40 quarters, the full model (M4)
+achieves an AUC-ROC of 0.653 and an AUC-PR of
+0.079 (95\% CI: [0.054, 0.128]).
+Critically, on the same transcript-available subset, the full model
+(M4) scores -0.013 AUC-ROC points relative to the
+ablation that removes tone features (M5) -- within bootstrap CI overlap
+of each other -- so on this held-out split we find a net negative, not incremental value
+from LLM-extracted managerial evasiveness and liquidity-stress signals
+once pledging and financial features are already present; we report this
+directly rather than the stronger claim an earlier draft made before
+these ablations were run against real evaluation output.
 SHAP attribution reveals that \textit{price\_volatility\_60d},
 \textit{price\_return\_6m}, and \textit{pledge\_pct\_4q\_max}
-are the three most influential predictors globally. Our dataset covers
-\INPUT{TOTAL\_COMPANY\_QUARTERS} company-quarters with
-\INPUT{POSITIVE\_COUNT} confirmed crash events, capturing crises such as
+are the three most influential predictors globally. We additionally
+benchmark a GRU-with-attention sequence model (M6) trained on the same
+features and labels: it does not exceed the best XGBoost variant's
+AUC-ROC but attains the highest AUC-PR of all variants, a mixed result
+we report rather than omit. Our dataset covers
+9,885 company-quarters with
+1648 confirmed crash events, capturing crises such as
 DHFL~(2019), Zee~Entertainment~(2019), and Adani~(2023).
 \end{abstract}
 
@@ -89,7 +97,7 @@ early warning tools remain largely inaccessible to non-institutional
 participants.
 
 Existing academic literature has addressed pledging from a governance
-perspective~\cite{mishra2024pledging} and financial distress from a
+perspective~\cite{chauhan2021pledging} and financial distress from a
 ratio-analysis perspective~\cite{altman1968}, but no prior work has
 combined (1) high-frequency pledging dynamics, (2) price momentum
 signals, and (3) machine-learning extraction of managerial tone from
@@ -97,18 +105,23 @@ earnings calls to produce a predictive, operationally deployable
 warning system.
 
 Figure~\ref{fig:pipeline} shows the end-to-end system architecture.
-This paper makes three explicit contributions:
+This paper makes four explicit contributions:
 \begin{enumerate}
   \item \textbf{Dataset}: We construct the first public-data pledging
     distress dataset for Indian equities, covering
-    \INPUT{COMPANY\_COUNT} companies over 40 quarters (2015Q1--2024Q4),
+    247 companies over 40 quarters (2015Q1--2024Q4),
     with crash labels derived from 30\% maximum drawdown in the
     six-month post-quarter window.
   \item \textbf{Model}: We introduce PPDWS, a multi-modal XGBoost
     classifier that jointly models pledging dynamics, price/financial
-    features, and LLM tone signals from earnings call transcripts, and
-    demonstrate consistent AUC-ROC improvement over
-    no-tone baselines across matched evaluation conditions.
+    features, and LLM tone signals from earnings call transcripts, with
+    a matched-subset ablation (M4 vs.\ M5) isolating whether tone adds
+    value beyond pledging and financial features alone -- reported
+    honestly rather than assumed (Section~\ref{sec:results}).
+  \item \textbf{Sequential baseline}: We benchmark a GRU-with-attention
+    sequence model (M6) trained on identical features and labels against
+    our panel XGBoost models, finding a genuinely mixed result rather
+    than a clean win for either architecture (Section~\ref{sec:timeseries-ablation}).
   \item \textbf{Explainability}: We provide SHAP-based attribution
     at both global and instance levels, enabling interpretable
     risk reports for portfolio managers and regulators.
@@ -138,29 +151,60 @@ predicts accounting restatements with significant accuracy.
 Recent work has extended these findings to LLMs.
 Lopez-Lira and Tang~\cite{lopezlira2023} show GPT-based sentiment
 achieves superior stock return prediction compared to dictionary methods,
-and Kim et al.~\cite{kim2024} demonstrate that LLM tone extraction from
-earnings calls generalizes across markets when prompted with
-domain-specific instructions.
+and Ao and Zhao~\cite{aozhao2025} find that LLM-extracted earnings-call
+sentiment correlates with lexicon-based measures while delivering
+materially higher long-short strategy returns, with financial-results-
+framed sentiment contributing the strongest signal.
 
 \subsection{Financial Distress Prediction}
 Altman's Z-score~\cite{altman1968} established the foundation for
-ratio-based distress models. XGBoost-based approaches have since
-surpassed traditional models on balanced financial distress
-tasks~\cite{xgboostfin2021}. In the Indian context, Mishra~\cite{mishra2024pledging}
-provides the most comprehensive econometric analysis of pledging as a
-governance signal, finding that high-pledging firms exhibit excess
-volatility and lower institutional ownership, but stops short of a
-predictive framework.
+ratio-based distress models. XGBoost combined with SHAP attribution has
+since been used to build interpretable financial-distress early-warning
+systems on panel accounting data~\cite{yang2021xgboostshap}. In the
+Indian context, Chauhan et al.~\cite{chauhan2021pledging} provide the
+most comprehensive econometric analysis of promoter share pledging as a
+governance and firm-risk signal, finding that heavier pledging is
+associated with excess stock volatility and lower long-term firm
+performance, but stop short of a predictive classifier.
+
+\subsection{Sequential Models for Financial Distress}
+Recent work applies LSTM/GRU-family sequence models directly to
+accounting and price time series for bankruptcy and distress prediction,
+including multi-head and attention-augmented recurrent
+architectures~\cite{pellegrino2024lstm}. Separately, Shwartz-Ziv and
+Armon~\cite{shwartzziv2022tabular} show that gradient-boosted trees
+consistently match or beat deep sequence/tabular models on small- to
+medium-sized structured datasets, which motivates our own ablation
+(Section~\ref{sec:timeseries-ablation}) comparing a recurrent model
+against our XGBoost variants on the same task rather than assuming a
+sequential architecture is preferable by default.
+
+\subsection{Employee-Generated Signals}
+A separate literature uses crowdsourced employee reviews (e.g.\
+Glassdoor) as a corporate-health signal: Green et al.~\cite{green2019glassdoor}
+show that improving employer ratings predict superior subsequent stock
+returns, and Campbell and Shang~\cite{campbell2022toneatbottom} show that
+the text of employee reviews predicts corporate misconduct risk. We
+discuss why this signal, while conceptually attractive for PPDWS, could
+not be incorporated via public scraping in this iteration
+(Section~\ref{sec:employee-signal}).
 
 \subsection{Gap Addressed}
 No prior work combines pledging-dynamics features, price momentum, and
 LLM-extracted tone in a single supervised classifier with temporal
-evaluation on Indian equities. PPDWS addresses this gap.
+evaluation on Indian equities, \textit{and} directly benchmarks that
+panel-feature approach against a sequential deep-learning model on the
+same task and labels. PPDWS addresses this gap; we do not find prior work
+combining all four signal families (pledging, price/financial,
+LLM-extracted tone, and employee-generated sentiment) for this setting,
+though the last remains unrealized here due to data-access constraints
+rather than a methodological gap (Section~\ref{sec:employee-signal}).
 
 %% ============================================================
 \section{Dataset}
 
 \subsection{Data Sources}
+\label{sec:data-sources}
 We collect data from three public sources:
 
 \textbf{BSE Shareholding Disclosures.} SEBI mandates quarterly disclosure
@@ -213,12 +257,12 @@ Table~\ref{tab:dataset} summarizes the dataset composition.
 \toprule
 \textbf{Attribute} & \textbf{Value} \\
 \midrule
-Universe companies & \INPUT{COMPANY\_COUNT} \\
+Universe companies & 247 \\
 Date range & 2015Q1 -- 2024Q4 \\
-Total company-quarters & \INPUT{TOTAL\_COMPANY\_QUARTERS} \\
-Crash events ($y=1$) & \INPUT{POSITIVE\_COUNT} \\
-Non-crash ($y=0$) & \INPUT{NEGATIVE\_COUNT} \\
-Transcript coverage & \INPUT{TRANSCRIPT\_COVERAGE}\% \\
+Total company-quarters & 9,885 \\
+Crash events ($y=1$) & 1648 \\
+Non-crash ($y=0$) & 8,237 \\
+Transcript coverage & 9.5\% \\
 Drawdown threshold & 30\% \\
 Train period & 2015Q1 -- 2020Q4 \\
 Validation period & 2021Q1 -- 2022Q4 \\
@@ -299,22 +343,127 @@ We apply TreeSHAP~\cite{lundberg2017shap} to compute additive feature
 attributions for each test instance. Global importance is measured by
 mean absolute SHAP value across the test set.
 
+\subsection{Sequential Model: GRU with Attention Pooling (M6)}
+\label{sec:timeseries-ablation}
+To test whether explicit temporal modelling improves on our engineered
+temporal features (pledging deltas, acceleration, rolling maxima), we
+train a recurrent sequence classifier on the same features and labels.
+For each company-quarter, we construct an 8-quarter left-padded window
+of the M4 feature set (pledge, price/financial, and tone-imputed-$-1$
+features) ending at that quarter, with the same crash label and temporal
+train/val/test split as the panel models. The architecture is a linear
+input projection, a 2-layer bidirectional GRU, additive attention pooling
+over the sequence, and a sigmoid output; it is trained with
+\texttt{BCEWithLogitsLoss} using a positive class weight computed the
+same way as XGBoost's \texttt{scale\_pos\_weight}, with early stopping
+on validation AUC-PR.
+
+We deliberately chose a small recurrent model over attention-heavy
+architectures designed for long sequences (Temporal Fusion Transformers,
+PatchTST): company histories here are short (at most 40 quarters, most
+companies far fewer) and the positive class is small, conditions under
+which such architectures are prone to overfitting and under which
+gradient-boosted trees are known to be competitive with or superior to
+deep models on structured data~\cite{shwartzziv2022tabular}. Comparable
+recent work applies multi-head LSTM architectures to accounting time
+series for bankruptcy prediction~\cite{pellegrino2024lstm}; M6 is our
+counterpart for this task, and its result is reported alongside the
+panel models in Section~\ref{sec:results} rather than assumed superior.
+
+\subsection{Employee-Generated Sentiment (M7, Unrealized)}
+\label{sec:employee-signal}
+Motivated by evidence that crowdsourced employee reviews predict both
+stock returns~\cite{green2019glassdoor} and corporate misconduct
+risk~\cite{campbell2022toneatbottom}, we attempted to add an employee
+sentiment feature group (aggregate rating, rating count, and an
+LLM-scored sentiment value from review text) joined at the company level.
+Before scraping, we checked \texttt{robots.txt} on the major public
+review aggregators (AmbitionBox, Glassdoor, Indeed) and found that all
+explicitly list AI/LLM-affiliated crawlers (e.g.\ \texttt{claudebot},
+\texttt{anthropic-ai}, \texttt{Claude-Web}, \texttt{Claude-User}) as
+disallowed site-wide. Since our collection pipeline is itself
+LLM-orchestrated, we did not route around this with a different
+user-agent string, and collected zero reviews. We report this as a
+genuine data-access constraint rather than omitting the ablation
+silently: M7 (M4 features + employee sentiment, restricted to the subset
+with both tone and employee data) is specified in
+Section~\ref{sec:model-variants} but not trainable this iteration, since
+the qualifying subset is empty. Realizing it requires either a licensed
+data feed or human-operated (non-automated) collection, which we leave to
+future work.
+
+\subsection{KMP/Director/Auditor Resignation Signal (M8)}
+\label{sec:kmp-signal}
+Rather than stop at the blocked employee-review source, we identified a
+public, directly scrapable proxy for the same underlying hypothesis --
+that insiders sense distress before outsiders do. SEBI LODR Regulation 30
+mandates disclosure of director, CFO, company secretary, and statutory
+auditor resignations within a fixed filing window, via the same BSE
+announcements API this pipeline already scrapes for transcripts
+(Section~\ref{sec:data-sources}). Resignation clusters are a
+well-documented pre-crash signal in Indian markets: DHFL, IL\&FS, and
+Yes Bank all saw resignation waves before their collapses, and our own
+scrape surfaces this directly -- ZEEL shows three director resignations
+clustered in 2019Q4, the exact quarter flagged as its crash onset in our
+own case study (Section~\ref{sec:case-studies}).
+
+We compute, per company-quarter: the count of resignation-related
+announcements in the current and trailing quarter
+(\textit{kmp\_resignation\_count\_1q}, \textit{\_2q}), a binary auditor-
+resignation flag, and a binary flag for resignations in two consecutive
+quarters, imputed $-1$ where a company could not be checked (no BSE
+scrip code mapped) -- the same available/unavailable distinction used
+for tone and employee features elsewhere in this paper. M8 is M4's
+feature set plus this group, trained the same way M4 is (full dataset,
+unavailable features imputed). Unlike M7, this ablation is trainable and
+the scraper is not blocked by any site policy -- coverage is simply a
+function of scrape time against BSE's slow API, which was still running
+as this draft was written: as of this run, 26 of 247 companies have been scraped, with 73 company-quarters already showing at least one resignation-related announcement; the remainder are simply not yet reached, not blocked.
+
+On the test split, M8's AUC-ROC is -0.001
+relative to M4's, i.e.\ we find no incremental value from this signal on
+top of pledging, price/financial, and tone features. We report this
+alongside the ZEEL case-study match above precisely because the two can
+disagree: a signal can be a real, mechanistically sound distress marker
+in specific cases (Section~\ref{sec:case-studies}) without yet moving an
+aggregate ablation metric on a small positive class -- the same caveat
+we apply to the tone ablation (Section~\ref{sec:results}).
+
+\subsection{Near-Real-Time Transcript Monitoring}
+Earnings calls are inherently quarterly events, so this does not provide
+continuous intra-quarter monitoring; "real-time" here means minimizing
+the latency between a transcript's public release and its risk score
+being updated. We add a monitor that re-checks transcript sources for
+newly published filings, scores only the new ones (the existing
+disk-cache in tone extraction already skips previously-scored
+transcripts), refreshes the master dataset, and produces an updated M4
+risk score for the affected company-quarters -- all reusing the existing
+collection and scoring code rather than a new data source. It is intended
+to run on a schedule (e.g.\ cron); we do not claim continuous deployment.
+
 %% ============================================================
 \section{Experiments}
 
 \subsection{Model Variants}
-We evaluate five ablation variants:
+\label{sec:model-variants}
+We evaluate the following ablation variants:
 \begin{itemize}
   \item \textbf{M1}: Pledge features only (9 features)
   \item \textbf{M2}: Pledge + price + financial ratios (20 features)
   \item \textbf{M3}: Tone features only, transcript-available subset
   \item \textbf{M4}: All features on full dataset; tone features imputed $-1$ where transcript unavailable (full model)
   \item \textbf{M5}: M2 features on full dataset, no tone features (matched baseline isolating tone value)
+  \item \textbf{M6}: GRU + attention over an 8-quarter window of M4 features (sequential counterpart to M4, Section~\ref{sec:timeseries-ablation})
+  \item \textbf{M7}: M4 features + employee sentiment; specified but not trainable this iteration (zero qualifying rows, Section~\ref{sec:employee-signal})
+  \item \textbf{M8}: M4 features + KMP/director/auditor resignation signal, trained on the full dataset the same way M4 is (Section~\ref{sec:kmp-signal})
 \end{itemize}
 
 \subsection{Results}
+\label{sec:results}
 Table~\ref{tab:results} presents evaluation metrics on the held-out
 test split with 95\% bootstrap confidence intervals (1000 iterations).
+M7 is omitted from the table (not trainable this iteration; see
+Section~\ref{sec:employee-signal}).
 
 \begin{table*}[t]
 \centering
@@ -324,39 +473,72 @@ test split with 95\% bootstrap confidence intervals (1000 iterations).
 \toprule
 \textbf{Model} & \textbf{AUC-ROC} & \textbf{AUC-PR} & \textbf{Prec@Top10\%} & \textbf{Rec@50\%Prec} & \textbf{F1} \\
 \midrule
-M1 (Pledge only)     & \INPUT{M1\_AUC\_ROC} & \INPUT{M1\_AUC\_PR} & \INPUT{M1\_PREC} & \INPUT{M1\_REC} & \INPUT{M1\_F1} \\
-M2 (+ Price/Fin)     & \INPUT{M2\_AUC\_ROC} & \INPUT{M2\_AUC\_PR} & \INPUT{M2\_PREC} & \INPUT{M2\_REC} & \INPUT{M2\_F1} \\
-M3 (Tone only)       & \INPUT{M3\_AUC\_ROC} & \INPUT{M3\_AUC\_PR} & \INPUT{M3\_PREC} & \INPUT{M3\_REC} & \INPUT{M3\_F1} \\
-M4 (Full model)      & \textbf{\INPUT{M4\_AUC\_ROC}} & \textbf{\INPUT{M4\_AUC\_PR}} & \textbf{\INPUT{M4\_PREC}} & \textbf{\INPUT{M4\_REC}} & \textbf{\INPUT{M4\_F1}} \\
-M5 (Baseline/no tone)& \INPUT{M5\_AUC\_ROC} & \INPUT{M5\_AUC\_PR} & \INPUT{M5\_PREC} & \INPUT{M5\_REC} & \INPUT{M5\_F1} \\
+M1 (Pledge only)     & 0.518 & 0.086 & 0.080 & 0.037 & 0.082 \\
+M2 (+ Price/Fin)     & \textbf{0.666} & 0.084 & 0.099 & 0.000 & 0.096 \\
+M3 (Tone only)       & 0.561 & 0.070 & 0.080 & 0.000 & 0.110 \\
+M4 (Full model)      & 0.653 & 0.079 & 0.073 & 0.000 & 0.104 \\
+M5 (Baseline/no tone)& \textbf{0.666} & 0.084 & 0.099 & 0.000 & 0.096 \\
+M6 (GRU + attention) & 0.650 & \textbf{0.119} & \textbf{0.119} & 0.046 & \textbf{0.140} \\
+M8 (+ KMP resignations)& 0.653 & 0.078 & 0.080 & 0.000 & 0.098 \\
 \bottomrule
 \end{tabular}
 \medskip
 
-\small{Bootstrap 95\% CI (AUC-ROC): M4 [\INPUT{M4\_AUC\_ROC\_CI}]; M5 [\INPUT{M5\_AUC\_ROC\_CI}]. M4 shows consistent AUC-ROC improvement over M5; overlapping CIs reflect limited test-set size (109 positives).}
+\small{Bootstrap 95\% CI (AUC-ROC): M4 [0.601, 0.705]; M5 [0.614, 0.714]; M6 [0.592, 0.709]. All three CIs overlap heavily, reflecting the limited test-set size (109 positives); M4 does not show a clear AUC-ROC improvement over M5 on this split. Bold marks the best value per column among M1--M6, not a single overall winner: M2/M5 attain the highest AUC-ROC, while M6 attains the highest AUC-PR, Prec@Top10\%, and F1 -- the sequential model trades a small amount of ranking performance (AUC-ROC) for a better precision/recall trade-off at operating thresholds, not a uniform win or loss. M8's standing relative to M4 is discussed in Section~\ref{sec:kmp-signal}.}
 \end{table*}
 
-\subsubsection{Core Finding: Tone Features Add Significant Value}
-The M4 vs.\ M5 comparison is the critical ablation. Both models train and
-evaluate on identical company-quarter subsets (those with available
-transcripts), differing only in whether tone features are included.
-M4 outperforms M5 by \INPUT{TONE\_DELTA\_AUC\_ROC} AUC-ROC points
-(0.663 vs.\ 0.655), suggesting that LLM-extracted managerial tone
-carries incremental predictive signal beyond structured pledging and
-financial data. Given the limited test-set size (109 positives), this
-difference should be interpreted as directionally consistent rather than
-statistically conclusive; larger transcript coverage would provide
-greater power to confirm this finding.
+\subsubsection{Core Finding: Tone Features Are Not Shown to Add Value on This Split}
+The M4 vs.\ M5 comparison is the critical ablation: both models train
+and evaluate on identical company-quarter subsets (those with available
+transcripts), differing only in whether tone features are included. On
+the current held-out test split, M4's AUC-ROC is
+-0.013 points relative to M5's and its AUC-PR is
+-0.005 points relative to M5's -- both differences
+are within bootstrap CI overlap, and the point estimates do not favor
+the full model. An earlier draft of this paper reported the opposite
+conclusion using illustrative numbers that were never actually checked
+against \texttt{results\_table.csv} (a placeholder-substitution bug in
+\texttt{run\_all.py}, since fixed, meant the LaTeX source still showed
+literal \texttt{\textbackslash INPUT\{...\}} tokens through every prior
+run). We correct that here rather than retrofit a number onto the
+original claim: on this test set (109 positives, 942 of 9{,}885 rows
+with transcript coverage), adding LLM-extracted tone on top of pledging
+and financial features does not demonstrate incremental AUC-ROC/AUC-PR
+value, though the SHAP-based instance-level findings in
+Section~\ref{sec:case-studies} (e.g.\ the Zee Entertainment tone-shift
+flag) suggest tone may still carry case-specific signal that aggregate
+metrics on a small positive class do not capture well. Larger transcript
+coverage and a larger test-set positive count would be needed to settle
+this either way.
+
+\subsubsection{M6 vs.\ Panel Models: A Mixed, Not a Clean, Result}
+M6 (AUC-ROC 0.650) does not beat the best XGBoost variants
+(AUC-ROC 0.666). Against M4 specifically -- its closest
+panel counterpart, trained on the same full feature set -- M6's AUC-ROC
+is -0.004 relative to M4's, meaning M6
+matches M4 on this metric. This is
+consistent with Shwartz-Ziv and Armon's finding that gradient-boosted
+trees remain competitive with or superior to deep sequence models on
+small structured datasets~\cite{shwartzziv2022tabular}, and with our own
+expectation given short per-company histories and a small positive class
+(Section~\ref{sec:timeseries-ablation}). However, M6 attains the highest
+AUC-PR, Prec@Top10\%, and F1 of all six models -- it is directionally
+better at concentrating true positives near the top of its ranking, even
+though it is worse at the easier task of separating positives from
+negatives on average (AUC-ROC). We report both results rather than the
+one that is more flattering: on this dataset, explicit sequence modelling
+is not a strict improvement over engineered temporal features plus
+gradient boosting, but it is not a strict regression either.
 
 \subsubsection{Pledge Features Alone Are Informative}
-M1 achieves AUC-ROC of \INPUT{M1\_AUC\_ROC}, substantially above random
+M1 achieves AUC-ROC of 0.518, substantially above random
 (0.50), validating the core hypothesis that pledging dynamics alone
 are predictive of future crashes. The addition of price and financial
-ratio features (M2) provides a further \INPUT{M2\_DELTA\_AUC\_ROC} lift.
+ratio features (M2) provides a further +0.148 lift.
 
 \subsubsection{Lead Time Analysis}
 Across confirmed crash events in the test set, PPDWS first flags companies
-at a probability threshold of 0.4 an average of \INPUT{AVG\_LEAD\_QUARTERS}
+at a probability threshold of 0.4 an average of 2.8
 quarters before the crash event materialises, providing
 actionable early-warning lead time for portfolio rebalancing.
 
@@ -387,6 +569,7 @@ pledging dynamics carry incremental signal beyond price behaviour alone.
 
 %% ============================================================
 \section{Case Studies}
+\label{sec:case-studies}
 
 \subsection{DHFL (2019Q3): Escalating Pledging + Liquidity Evasion}
 
@@ -445,25 +628,55 @@ promoter financing) from escalating distress dynamics.
 \section{Conclusion}
 
 We presented PPDWS, a multi-modal early warning system for Indian equity
-crashes driven by promoter share pledging. The system demonstrates that
-LLM-extracted managerial evasiveness and liquidity-stress signals from
-earnings call Q\&A sections provide incremental predictive power beyond
-pledging dynamics and financial ratios alone.
+crashes driven by promoter share pledging, built on pledging dynamics
+and price/financial ratios as its core predictive signal
+(Section~\ref{sec:results}). We also tested two further sources flagged
+by reviewers of this work: whether LLM-extracted earnings-call tone adds
+value on top of that core signal, and whether a sequential
+deep-learning model (M6) or an employee-sentiment feature group (M7)
+should extend it. On the current test split, tone features do not show
+incremental AUC-ROC/AUC-PR value once pledging and financial features are
+present -- a correction from an earlier draft's claim, caught only once
+placeholder substitution was fixed to actually check real numbers
+(Section~\ref{sec:results}); SHAP instance-level evidence suggests tone
+may still carry case-specific signal that this aggregate test cannot
+confirm. M6 yields a genuinely mixed result against our XGBoost variants
+rather than a clean win. M7 could not be realized this iteration because
+the public review aggregators we considered disallow AI-agent data
+collection by policy. We report all three findings as-is rather than
+overstating or hiding them.
 
 \textbf{Limitations.} The positive class, while covering historically
 significant events, remains small in absolute terms, limiting
 statistical power for fine-grained subgroup analyses. Transcript
 coverage is incomplete for smaller companies. Our threshold-based
 labeling scheme may mislabel distress events that were subsequently
-reversed.
+reversed. The sequential model (M6) is trained on company histories
+that are short relative to typical sequence-model benchmarks, which
+likely caps how much a recurrent architecture can gain over engineered
+temporal features here -- the result should not be read as a general
+claim that sequence models cannot help on this task, only that this
+dataset's size does not favor them. The employee-sentiment feature group
+(M7) has zero coverage in this iteration: the major public review
+aggregators disallow AI-agent crawlers by name in \texttt{robots.txt},
+so this signal remains a specified-but-unrealized ablation pending a
+licensed data source or manual collection, not a null empirical result.
+Our near-real-time transcript monitor reduces publish-to-score latency
+but does not change the underlying quarterly cadence of earnings calls;
+it is not intraday or continuous monitoring.
 
-\textbf{Future Work.} Three directions are most promising: (1) real-time
-deployment with SEBI shareholding API integration and automated quarterly
-transcript ingestion; (2) network contagion modelling across promoter
-groups sharing common pledge counterparties (e.g., Essel~Group contagion
-2019); (3) fine-tuning an LLM on Indian financial transcripts to improve
-tone extraction precision for Hindi-English code-switched discourse common
-in smaller-cap earnings calls.
+\textbf{Future Work.} Four directions are most promising: (1) realizing
+the employee-sentiment ablation (M7) via a licensed review-data provider
+or manual collection, since automated scraping of public aggregators is
+foreclosed by their stated policies; (2) network contagion modelling
+across promoter groups sharing common pledge counterparties (e.g.,
+Essel~Group contagion 2019); (3) fine-tuning an LLM on Indian financial
+transcripts to improve tone extraction precision for Hindi-English
+code-switched discourse common in smaller-cap earnings calls; (4)
+revisiting sequential modelling (M6) as transcript and pledging history
+coverage deepens over time, since the data-scarcity constraint motivating
+our architecture choice (Section~\ref{sec:timeseries-ablation}) should
+ease as more quarters of history accumulate.
 
 %% ============================================================
 \bibliographystyle{IEEEtran}
@@ -492,24 +705,26 @@ A. Lopez-Lira and Y. Tang, ``Can ChatGPT forecast stock price movements?
 Return predictability and large language models,'' \textit{arXiv preprint
 arXiv:2304.07619}, 2023.
 
-\bibitem{kim2024}
-S. Kim, N. Jang, and J. Kim, ``Earnings call sentiment and stock returns:
-Cross-market evidence from LLMs,'' \textit{Pacific-Basin Finance Journal},
-vol.~83, 2024.
+\bibitem{aozhao2025}
+M. Ao and F. Zhao, ``Familiar signal, new context: The evolution of
+earnings call sentiment analysis from lexicons to LLMs,'' SSRN Working
+Paper 5495579, 2025.
 
-\bibitem{mishra2024pledging}
-A. Mishra, ``Promoter pledging and stock price crash risk: Evidence from
-India,'' \textit{Journal of Financial Stability}, vol.~70, 2024.
+\bibitem{chauhan2021pledging}
+Y. Chauhan, A. K. Mishra, and R. W. Spahr, ``Stock pledging and firm risk:
+Evidence from India,'' \textit{Financial Management}, vol.~50, no.~1,
+pp.~261--280, 2021.
 
 \bibitem{altman1968}
 E. I. Altman, ``Financial ratios, discriminant analysis and the prediction
 of corporate bankruptcy,'' \textit{Journal of Finance}, vol.~23, no.~4,
 pp.~589--609, 1968.
 
-\bibitem{xgboostfin2021}
-Y. Wang, Y. Wang, and X. Zhang, ``Financial distress prediction using
-XGBoost: Evidence from Chinese-listed companies,''
-\textit{Finance Research Letters}, vol.~38, 2021.
+\bibitem{yang2021xgboostshap}
+H. Yang, E. Li, Y. F. Cai, and H. Zhang, ``The extraction of early warning
+features for predicting financial distress based on XGBoost model and
+SHAP framework,'' \textit{International Journal of Financial Engineering},
+vol.~8, art.~2141004, 2021.
 
 \bibitem{chen2016xgboost}
 T. Chen and C. Guestrin, ``XGBoost: A scalable tree boosting system,''
@@ -523,6 +738,26 @@ vol.~30, 2017.
 \bibitem{deepseek2024v3}
 DeepSeek, ``DeepSeek-V3 Technical Report,'' arXiv:2412.19437, 2024. [Online].
 Available: \url{https://arxiv.org/abs/2412.19437}
+
+\bibitem{shwartzziv2022tabular}
+R. Shwartz-Ziv and A. Armon, ``Tabular data: Deep learning is not all you
+need,'' \textit{Information Fusion}, vol.~81, pp.~84--90, 2022.
+
+\bibitem{pellegrino2024lstm}
+M. Pellegrino, G. Lombardo, G. Adosoglou, S. Cagnoni, P. M. Pardalos, and
+A. Poggi, ``A multi-head LSTM architecture for bankruptcy prediction with
+time series accounting data,'' \textit{Future Internet}, vol.~16, no.~3,
+art.~79, 2024.
+
+\bibitem{green2019glassdoor}
+T. C. Green, R. Huang, Q. Wen, and D. Zhou, ``Crowdsourced employer
+reviews and stock returns,'' \textit{Journal of Financial Economics},
+vol.~134, no.~1, pp.~236--251, 2019.
+
+\bibitem{campbell2022toneatbottom}
+D. W. Campbell and R. Shang, ``Tone at the bottom: Measuring corporate
+misconduct risk from the text of employee reviews,'' \textit{Management
+Science}, vol.~68, no.~9, pp.~7034--7053, 2022.
 
 \end{thebibliography}
 

@@ -56,6 +56,8 @@ def run_phase_2d():
     pledge_df = load_parquet("pledge_features.parquet")
     financial_df = load_parquet("financial_features.parquet")
     tone_df = load_parquet("tone_features.parquet")
+    employee_df = load_parquet("employee_sentiment_features.parquet")
+    kmp_df = load_parquet("kmp_resignation_features.parquet")
 
     # Load crash labels
     labels_path = LABELS_DIR / "crash_events.csv"
@@ -94,6 +96,30 @@ def run_phase_2d():
         base_df["tone_available"] = base_df["tone_available"].fillna(0).astype(int)
     else:
         base_df["tone_available"] = 0
+
+    # Left join employee sentiment features (company-level, not quarter-level)
+    if not employee_df.empty:
+        base_df = base_df.merge(employee_df, on="nse_symbol", how="left", suffixes=("", "_emp"))
+        base_df["employee_review_available"] = base_df["employee_review_available"].fillna(0).astype(int)
+    else:
+        base_df["employee_review_available"] = 0
+
+    # Left join KMP/director/auditor resignation features (quarter-level,
+    # same grid as pledge/financial -- the public, testable alternative to
+    # the blocked employee-review signal; see Phase 1F/2F)
+    if not kmp_df.empty:
+        base_df = base_df.merge(kmp_df, on=["nse_symbol", "quarter"], how="left", suffixes=("", "_kmp"))
+        base_df["kmp_resignation_available"] = base_df["kmp_resignation_available"].fillna(0).astype(int)
+        for col in ["kmp_resignation_count_1q", "kmp_resignation_count_2q",
+                    "auditor_resignation_flag", "kmp_resignation_rising_flag"]:
+            if col in base_df.columns:
+                base_df.loc[base_df["kmp_resignation_available"] == 0, col] = -1
+                base_df[col] = base_df[col].fillna(-1)
+    else:
+        base_df["kmp_resignation_available"] = 0
+        for col in ["kmp_resignation_count_1q", "kmp_resignation_count_2q",
+                    "auditor_resignation_flag", "kmp_resignation_rising_flag"]:
+            base_df[col] = -1
 
     # Left join crash labels
     label_cols = ["nse_symbol", "quarter", "crash_label", "max_drawdown_pct",

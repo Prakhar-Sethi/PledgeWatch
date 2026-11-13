@@ -12,7 +12,7 @@ from pathlib import Path
 from xgboost import XGBClassifier
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
-from src.utils.config import PROCESSED_DIR, MODELS_DIR, RANDOM_SEED
+from src.utils.config import PROCESSED_DIR, MODELS_DIR, RANDOM_SEED, MIN_POSITIVE
 from src.utils.helpers import logger, update_progress
 
 PLEDGE_FEATURES = [
@@ -33,6 +33,15 @@ TONE_FEATURES = [
     "evasiveness_score", "confidence_score", "debt_mention_count",
     "reassurance_score", "analyst_tension_score", "guidance_vagueness_score",
     "liquidity_stress_mentions", "tone_shift_flag", "overall_distress_score",
+]
+
+EMPLOYEE_FEATURES = [
+    "employee_rating_avg", "employee_rating_count", "employee_sentiment_score",
+]
+
+KMP_FEATURES = [
+    "kmp_resignation_count_1q", "kmp_resignation_count_2q",
+    "auditor_resignation_flag", "kmp_resignation_rising_flag",
 ]
 
 XGB_PARAMS = {
@@ -133,6 +142,46 @@ def run_phase_3a():
         "M4_full": (train_full_imputed, val_full_imputed, PLEDGE_FEATURES + PRICE_FIN_FEATURES + TONE_FEATURES),
         "M5_baseline_no_tone": (train_df, val_df, PLEDGE_FEATURES + PRICE_FIN_FEATURES),
     }
+
+    # M7: M4 features + employee sentiment, restricted to rows where both
+    # tone and employee review data are available. Employee review coverage
+    # is currently 0% (see Phase 1E/2E) because public review aggregators
+    # disallow AI-agent scraping by name in robots.txt -- so this subset is
+    # expected to be empty right now; skip cleanly rather than train on
+    # nothing, and report that explicitly instead of a fabricated result.
+    if "employee_review_available" in train_df.columns:
+        train_emp = train_df[(train_df["tone_available"] == 1) &
+                              (train_df["employee_review_available"] == 1)].copy()
+        val_emp = val_df[(val_df["tone_available"] == 1) &
+                          (val_df["employee_review_available"] == 1)].copy()
+        if len(train_emp) > 0 and train_emp["crash_label"].sum() >= min(MIN_POSITIVE, 5):
+            model_configs["M7_full_plus_employee"] = (
+                train_emp, val_emp,
+                PLEDGE_FEATURES + PRICE_FIN_FEATURES + TONE_FEATURES + EMPLOYEE_FEATURES,
+            )
+        else:
+            logger.warning(
+                f"M7_full_plus_employee: skipped, only {len(train_emp)} train rows / "
+                f"{int(train_emp['crash_label'].sum()) if len(train_emp) else 0} positives "
+                f"with both tone and employee review data available (employee coverage is "
+                f"0% this run -- see Phase 1E)."
+            )
+
+    # M8: M4 features + KMP/director/auditor resignation features, trained
+    # on the full dataset the same way M4 is (tone/KMP imputed -1 where
+    # unavailable), since BSE-sourced resignation coverage is expected to be
+    # much broader than the blocked employee-review attempt.
+    if "kmp_resignation_available" in train_df.columns:
+        train_kmp_imputed = train_full_imputed.copy()
+        val_kmp_imputed = val_full_imputed.copy()
+        for feat in KMP_FEATURES:
+            if feat in train_kmp_imputed.columns:
+                train_kmp_imputed[feat] = train_kmp_imputed[feat].fillna(-1)
+                val_kmp_imputed[feat] = val_kmp_imputed[feat].fillna(-1)
+        model_configs["M8_full_plus_kmp"] = (
+            train_kmp_imputed, val_kmp_imputed,
+            PLEDGE_FEATURES + PRICE_FIN_FEATURES + TONE_FEATURES + KMP_FEATURES,
+        )
 
     trained_models = {}
     trained_features = {}

@@ -1,0 +1,26 @@
+[
+  {
+    "date": "2017-10-05T16:44:19.9",
+    "quarter": "2017Q4",
+    "role": "director",
+    "text": "Resignation of Director"
+  },
+  {
+    "date": "2021-09-01T12:28:34.023",
+    "quarter": "2021Q3",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  },
+  {
+    "date": "2021-08-04T14:59:21.873",
+    "quarter": "2021Q3",
+    "role": "cfo",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Chief Financial Officer (CFO)"
+  },
+  {
+    "date": "2021-08-04T14:54:35.37",
+    "quarter": "2021Q3",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  }
+]

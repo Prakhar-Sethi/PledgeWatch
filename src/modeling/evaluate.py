@@ -131,12 +131,28 @@ def run_phase_3b():
     model_files = list(MODELS_DIR.glob("*.pkl"))
     model_files = [f for f in model_files if "feature_lists" not in f.name]
 
+    test_emp = test_df
+    if "employee_review_available" in test_df.columns:
+        test_emp = test_df[(test_df["tone_available"] == 1) &
+                            (test_df["employee_review_available"] == 1)].copy()
+
+    KMP_FEATURES = [
+        "kmp_resignation_count_1q", "kmp_resignation_count_2q",
+        "auditor_resignation_flag", "kmp_resignation_rising_flag",
+    ]
+    test_kmp_imputed = test_full_imputed.copy()
+    for feat in KMP_FEATURES:
+        if feat in test_kmp_imputed.columns:
+            test_kmp_imputed[feat] = test_kmp_imputed[feat].fillna(-1)
+
     test_sets = {
         "M1_pledge_only": test_df,
         "M2_pledge_price_fin": test_df,
         "M3_tone_only": test_tone,
         "M4_full": test_full_imputed,
         "M5_baseline_no_tone": test_df,
+        "M7_full_plus_employee": test_emp,
+        "M8_full_plus_kmp": test_kmp_imputed,
     }
 
     results = []
@@ -161,7 +177,8 @@ def run_phase_3b():
     results_df = pd.DataFrame(results)
     # Sort by model name for consistent ordering
     model_order = ["M1_pledge_only", "M2_pledge_price_fin", "M3_tone_only",
-                   "M4_full", "M5_baseline_no_tone"]
+                   "M4_full", "M5_baseline_no_tone", "M6_gru_timeseries",
+                   "M7_full_plus_employee", "M8_full_plus_kmp"]
     results_df["_order"] = results_df["model"].apply(
         lambda m: model_order.index(m) if m in model_order else 99
     )

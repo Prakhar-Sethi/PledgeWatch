@@ -63,7 +63,7 @@ pledge_warning/
 | NSE / yfinance | Daily OHLCV price history 2014-2024 | `yfinance (.NS)`, `nsepython` fallback |
 | Screener.in | Earnings call transcript PDFs + financial ratios | HTTP scraper, `PyMuPDF` for PDF text extraction |
 | BSE Announcements API | Transcript PDF fallback | JSON API filtered by announcement type |
-| Claude API | Tone feature extraction from CEO speech | `anthropic` SDK, 9 structured scores per transcript |
+| DeepSeek V3 (via aicredits.in) | Tone feature extraction from CEO speech | OpenAI-compatible `openai` SDK, 9 structured scores per transcript |
 
 ---
 
@@ -86,7 +86,7 @@ pledge_warning/
 `price_return_3m`, `price_return_6m`, `price_volatility_60d`, `price_vs_52w_high`, `volume_spike_flag`, `market_cap_log`, `debt_to_equity`, `interest_coverage`, `current_ratio`, `roe_ttm`, `revenue_growth_yoy`
 
 ### LLM Tone Features (9)
-Extracted from CEO/MD Q&A speech turns via Claude API:
+Extracted from CEO/MD Q&A speech turns via DeepSeek V3 (OpenAI-compatible API, `aicredits.in` proxy):
 
 | Score | What it measures |
 |---|---|
@@ -111,10 +111,21 @@ Extracted from CEO/MD Q&A speech turns via Claude API:
 | M3 | Tone only | Transcript-available subset |
 | M4 | All features (full model) | Transcript-available subset |
 | M5 | M2 features, same subset as M4 | Transcript-available subset |
+| M6 | GRU + attention over an 8-quarter window of M4 features (sequential, PyTorch) | Full universe |
+| M7 | M4 features + employee review sentiment | Tone + employee-review subset (currently 0% coverage, see below) |
+| M8 | M4 features + KMP/director/auditor resignation signal | Full universe, imputed where not yet scraped (partial coverage, see below) |
 
-M4 vs M5 is the critical ablation: identical data, identical XGBoost config, only difference is presence of tone features. This isolates the incremental predictive value of LLM tone extraction.
+M4 vs M5 is the critical ablation: identical data, identical XGBoost config, only difference is presence of tone features. **On the current test split this does not show tone adding value** — M5 matches or slightly exceeds M4 on both AUC-ROC and AUC-PR, within bootstrap CI overlap (see `CHANGES.md` for why an earlier draft of the paper claimed the opposite, and the placeholder-substitution bug that let that go unchecked).
+
+M6 is trained by `src/modeling/train_timeseries.py` and evaluated with the same metrics as M1-M5; it underperforms the best XGBoost variant on AUC-ROC but attains the highest AUC-PR of all six models — a mixed result, reported as such.
+
+M7 is specified in `train.py`/`evaluate.py` but not trainable right now: `src/scraping/employee_reviews_scraper.py` checks `robots.txt` on public review aggregators (AmbitionBox, Glassdoor, Indeed) first, and all three explicitly disallow AI-agent crawlers by name — so no employee review data is collected, by design, rather than scraped around that policy.
+
+M8 is the practical alternative to M7: `src/scraping/kmp_resignation_scraper.py` pulls director/CFO/company-secretary/auditor resignation disclosures (SEBI LODR Reg. 30) from the same BSE announcements API already used for transcripts — no robots.txt conflict, no new source. A resignation cluster is a well-documented pre-crash signal (DHFL, IL&FS, Yes Bank); our own scrape already found ZEEL had 3 director resignations clustered in 2019Q4, matching this paper's own crash case study for ZEEL. BSE's API is slow (~2 min/company); M8 can be trained on whatever coverage exists (run `kmp_resignation_scraper.py` → `kmp_resignation_features.py` → `assemble_dataset.py` → `train.py`/`evaluate.py`), and its reported result should be read against the coverage noted in the paper at the time it was trained.
 
 **XGBoost config:** `n_estimators=500`, `max_depth=4`, `lr=0.05`, `subsample=0.8`, `colsample=0.8`, early stopping on AUC-PR (patience=50), `scale_pos_weight` auto-set from class ratio.
+
+**M6 (GRU) config:** 8-quarter window, 2-layer bidirectional GRU (hidden=32) + additive attention pooling, `BCEWithLogitsLoss` with a pos_weight matching XGBoost's `scale_pos_weight`, early stopping on validation AUC-PR (patience=20, max 200 epochs). Requires `torch` (CPU is sufficient for this dataset size).
 
 ---
 
@@ -138,8 +149,8 @@ Ten seed cases are always labeled positive regardless of drawdown magnitude (DHF
 # Install dependencies
 pip install -r requirements.txt
 
-# Set Claude API key (required for tone extraction only)
-export ANTHROPIC_API_KEY=sk-ant-...
+# Set API key (required for tone extraction only)
+export AICREDITS_API_KEY=...
 
 # Run full pipeline (resumable at any point)
 cd pledge_warning
@@ -158,10 +169,20 @@ python -m src.scraping.build_crash_labels
 python -m src.features.pledge_features
 python -m src.features.financial_features
 python -m src.features.tone_extractor
+python -m src.scraping.employee_reviews_scraper   # checks robots.txt; 0% coverage by current site policy
+python -m src.features.employee_sentiment_features
 python -m src.features.assemble_dataset
 python -m src.modeling.train
 python -m src.modeling.evaluate
+python -m src.modeling.train_timeseries  # M6, run after evaluate so it appends to results_table.csv
 python -m src.modeling.shap_analysis
+```
+
+**Near-real-time transcript monitoring.** `src/scraping/realtime_transcript_monitor.py` re-checks transcript sources for newly-published earnings calls, scores only the new ones, and refreshes the dataset + a live M4 risk score. It is not scheduled automatically — invoke it on whatever cadence you want (e.g. a cron entry):
+
+```bash
+python -m src.scraping.realtime_transcript_monitor
+# e.g. cron: 0 */6 * * * cd /path/to/PledgeWatch && python -m src.scraping.realtime_transcript_monitor
 ```
 
 ---
@@ -194,7 +215,7 @@ Python 3.10+. Key dependencies:
 ```
 xgboost>=2.0.0        scikit-learn>=1.4.0    shap>=0.44.0
 pandas>=2.0.0         numpy>=1.26.0          pyarrow>=14.0.0
-anthropic>=0.34.0     yfinance>=0.2.36       PyMuPDF>=1.23.0
+openai>=1.0.0         yfinance>=0.2.36       PyMuPDF>=1.23.0
 requests>=2.31.0      beautifulsoup4>=4.12.0 matplotlib>=3.8.0
 nsepython>=2.0        seaborn>=0.13.0        plotly>=5.18.0
 ```
