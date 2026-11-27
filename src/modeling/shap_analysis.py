@@ -38,7 +38,9 @@ def get_test_data(df: pd.DataFrame, features: list, tone_required: bool = False)
     if tone_required:
         test_df = test_df[test_df["tone_available"] == 1]
     avail = [f for f in features if f in test_df.columns]
-    X = test_df[avail].fillna(0)
+    # Impute with training-split medians, matching train.py
+    train_med = df.loc[df["split"] == "train", avail].median()
+    X = test_df[avail].fillna(train_med).fillna(0)
     y = test_df["crash_label"].values
     return X, y, test_df
 
@@ -67,7 +69,8 @@ def plot_shap_beeswarm(shap_values, X, out_path: Path):
 
 
 def plot_shap_waterfall(shap_values, X, test_df: pd.DataFrame,
-                        target_symbol: str, target_quarter: str, out_path: Path):
+                        target_symbol: str, target_quarter: str, out_path: Path,
+                        subtitle: str = ""):
     """Waterfall plot for a specific company-quarter instance."""
     mask = (
         test_df["nse_symbol"].str.upper() == target_symbol.upper()
@@ -91,18 +94,20 @@ def plot_shap_waterfall(shap_values, X, test_df: pd.DataFrame,
     shap_df = pd.DataFrame({
         "feature": feat_names,
         "shap": shap_vals_row,
-    }).sort_values("shap", key=abs, ascending=True).tail(15)
+    }).sort_values("shap", key=abs, ascending=True).tail(10)
 
-    fig, ax = plt.subplots(figsize=(10, 7))
+    fig, ax = plt.subplots(figsize=(5, 3.6))
     colors = ["#F44336" if v > 0 else "#2196F3" for v in shap_df["shap"]]
     ax.barh(shap_df["feature"], shap_df["shap"], color=colors)
     ax.axvline(0, color="black", linewidth=0.8)
     ax.set_xlabel("SHAP Value")
-    ax.set_title(f"SHAP Waterfall — {target_symbol} {target_quarter}", fontweight="bold")
+    title = f"{target_symbol} {target_quarter}" + (f" ({subtitle})" if subtitle else "")
+    ax.set_title(title, fontweight="bold", fontsize=10)
+    ax.tick_params(labelsize=8)
 
     red_patch = mpatches.Patch(color="#F44336", label="Increases crash risk")
     blue_patch = mpatches.Patch(color="#2196F3", label="Decreases crash risk")
-    ax.legend(handles=[red_patch, blue_patch], loc="lower right")
+    ax.legend(handles=[red_patch, blue_patch], loc="lower right", fontsize=7)
 
     plt.tight_layout()
     fig.savefig(out_path, dpi=150, bbox_inches="tight")
@@ -220,7 +225,9 @@ def run_phase_3c():
         update_progress("FAILED", "Phase 3C: SHAP Analysis", "No model found")
         return
 
-    X, y, test_df = get_test_data(df, features, tone_required=("overall_distress_score" in features))
+    # M4 is trained and evaluated on the full test split (tone imputed -1 where
+    # missing), so attribute over the full test split, not the tone subset.
+    X, y, test_df = get_test_data(df, features, tone_required=False)
 
     if X.empty:
         logger.error("Empty test set for SHAP")
@@ -246,8 +253,22 @@ def run_phase_3c():
     # Generate all figures
     plot_shap_global(shap_values, X, FIGURES_DIR / "shap_global.png")
     plot_shap_beeswarm(shap_values, X, FIGURES_DIR / "shap_beeswarm.png")
-    plot_shap_waterfall(shap_values, X, test_df, "DHFL", "2019Q3", FIGURES_DIR / "shap_dhfl.png")
-    plot_shap_waterfall(shap_values, X, test_df, "ZEEL", "2019Q3", FIGURES_DIR / "shap_zeel.png")
+    # Case-study waterfalls computed on the actual target rows (looked up in the
+    # full dataset, so in-sample cases are explicitly in-sample, not a fallback).
+    train_med = df.loc[df["split"] == "train", features].median()
+    for sym, q, fname in [("ZEEL", "2019Q2", "shap_zeel.png"),
+                          ("GTLINFRA", "2023Q2", "shap_gtlinfra.png")]:
+        row = df[(df["nse_symbol"] == sym) & (df["quarter"] == q)]
+        if row.empty:
+            logger.warning(f"{sym} {q} not in dataset; skipping waterfall")
+            continue
+        Xr = row[features].fillna(train_med).fillna(0)
+        sv = explainer.shap_values(Xr)
+        if isinstance(sv, list):
+            sv = sv[1]
+        split = row["split"].iloc[0]
+        plot_shap_waterfall(sv, Xr, row.reset_index(drop=True), sym, q,
+                            FIGURES_DIR / fname, subtitle=f"{split} split")
     plot_dhfl_timeseries(df, FIGURES_DIR / "dhfl_timeseries.png")
 
     # Model comparison chart

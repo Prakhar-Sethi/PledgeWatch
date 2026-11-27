@@ -1,0 +1,92 @@
+[
+  {
+    "date": "2015-06-04T18:19:34",
+    "quarter": "2015Q2",
+    "role": "director",
+    "text": "Cessation of Director"
+  },
+  {
+    "date": "2015-01-16T17:34:42",
+    "quarter": "2015Q1",
+    "role": "director",
+    "text": "Cessation of Directors"
+  },
+  {
+    "date": "2017-10-04T10:17:21.01",
+    "quarter": "2017Q4",
+    "role": "director",
+    "text": "Resignation of Director"
+  },
+  {
+    "date": "2018-08-01T18:45:38.433",
+    "quarter": "2018Q3",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  },
+  {
+    "date": "2018-07-02T09:51:21.01",
+    "quarter": "2018Q3",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  },
+  {
+    "date": "2018-03-13T10:12:25.26",
+    "quarter": "2018Q1",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  },
+  {
+    "date": "2018-03-01T15:34:06.627",
+    "quarter": "2018Q1",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  },
+  {
+    "date": "2020-09-22T19:54:59.163",
+    "quarter": "2020Q3",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  },
+  {
+    "date": "2021-12-21T17:26:37.377",
+    "quarter": "2021Q4",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  },
+  {
+    "date": "2024-12-01T20:34:07.69",
+    "quarter": "2024Q4",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  },
+  {
+    "date": "2024-11-18T16:00:20.22",
+    "quarter": "2024Q4",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  },
+  {
+    "date": "2024-11-16T15:42:05.453",
+    "quarter": "2024Q4",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  },
+  {
+    "date": "2024-11-12T12:40:38.657",
+    "quarter": "2024Q4",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  },
+  {
+    "date": "2024-11-08T15:17:52.177",
+    "quarter": "2024Q4",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  },
+  {
+    "date": "2024-10-17T12:13:36.673",
+    "quarter": "2024Q4",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "date": "2016-07-30T18:52:19",
+    "quarter": "2016Q3",
+    "role": "company_secretary",
+    "text": "Change in Key Managerial Personnel - Resignation of Company Secretary"
+  },
+  {
+    "date": "2018-07-19T15:53:58.36",
+    "quarter": "2018Q3",
+    "role": "director",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Director"
+  },
+  {
+    "date": "2023-10-31T16:29:30.52",
+    "quarter": "2023Q4",
+    "role": "ceo_md",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Chief Executive Officer (CEO)"
+  },
+  {
+    "date": "2023-10-31T16:21:31.183",
+    "quarter": "2023Q4",
+    "role": "director",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Managing Director"
+  },
+  {
+    "date": "2023-10-31T16:20:10.063",
+    "quarter": "2023Q4",
+    "role": "director",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Managing Director"
+  }
+]

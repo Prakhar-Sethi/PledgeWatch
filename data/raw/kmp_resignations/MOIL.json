@@ -1,0 +1,32 @@
+[
+  {
+    "date": "2015-11-21T11:18:17",
+    "quarter": "2015Q4",
+    "role": "director",
+    "text": "Cessation of Director"
+  },
+  {
+    "date": "2016-11-18T10:54:41",
+    "quarter": "2016Q4",
+    "role": "director",
+    "text": "Cessation of Independent Directors"
+  },
+  {
+    "date": "2018-10-03T18:21:43.27",
+    "quarter": "2018Q4",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  },
+  {
+    "date": "2020-11-17T15:33:58.793",
+    "quarter": "2020Q4",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  },
+  {
+    "date": "2022-10-21T17:00:17.477",
+    "quarter": "2022Q4",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  }
+]

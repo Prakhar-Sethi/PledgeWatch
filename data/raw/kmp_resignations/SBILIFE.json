@@ -1,0 +1,56 @@
+[
+  {
+    "date": "2019-12-27T19:42:33.25",
+    "quarter": "2019Q4",
+    "role": "auditor",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Statutory Auditors"
+  },
+  {
+    "date": "2019-11-21T19:29:20.93",
+    "quarter": "2019Q4",
+    "role": "director",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Director"
+  },
+  {
+    "date": "2019-06-27T20:16:05.46",
+    "quarter": "2019Q2",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  },
+  {
+    "date": "2019-05-31T18:21:31.77",
+    "quarter": "2019Q2",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  },
+  {
+    "date": "2020-11-23T18:10:06.77",
+    "quarter": "2020Q4",
+    "role": "director",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Director"
+  },
+  {
+    "date": "2020-09-06T18:52:40.097",
+    "quarter": "2020Q3",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  },
+  {
+    "date": "2020-09-03T16:07:14.737",
+    "quarter": "2020Q3",
+    "role": "director",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Director"
+  },
+  {
+    "date": "2021-09-06T17:29:06.563",
+    "quarter": "2021Q3",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  },
+  {
+    "date": "2023-11-01T11:56:41.807",
+    "quarter": "2023Q4",
+    "role": "company_secretary",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Company Secretary / Compliance Officer"
+  }
+]

@@ -52,15 +52,26 @@ def compute_pledge_features(df: pd.DataFrame) -> pd.DataFrame:
         else:
             df[col] = np.nan
 
+    # Percentages above 100 are impossible and indicate a parsing error in the
+    # scraped disclosure (wrong field captured); treat them as missing.
+    for col in ["pledge_pct_promoter", "pledge_pct_total"]:
+        bad = df[col] > 100
+        if bad.any():
+            logger.warning(f"{col}: {int(bad.sum())} rows >100% set to NaN (parse error)")
+            df.loc[bad, col] = np.nan
+
     # Sort for rolling calculations
     df = df.sort_values(["nse_symbol", "quarter"]).reset_index(drop=True)
 
     # Fill missing pledge_pct_promoter from pledge_pct_total if needed
     missing_mask = df["pledge_pct_promoter"].isna() & df["pledge_pct_total"].notna()
-    df.loc[missing_mask, "pledge_pct_promoter"] = (
+    derived = (
         df.loc[missing_mask, "pledge_pct_total"] /
         (df.loc[missing_mask, "promoter_holding_pct"] / 100 + 1e-9)
-    ).clip(0, 100)
+    )
+    # Pledged shares exceeding the promoter's own holding is impossible; the
+    # inputs are inconsistent, so leave missing rather than clipping to 100.
+    df.loc[missing_mask, "pledge_pct_promoter"] = derived.where(derived <= 100)
 
     grp = df.groupby("nse_symbol")
 

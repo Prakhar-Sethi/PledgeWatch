@@ -1,0 +1,32 @@
+[
+  {
+    "date": "2016-06-01T16:33:06",
+    "quarter": "2016Q2",
+    "role": "company_secretary",
+    "text": "Resignation of Company Secretary & Compliance Officer"
+  },
+  {
+    "date": "2018-05-08T22:21:42.517",
+    "quarter": "2018Q2",
+    "role": "cfo",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Chief Financial Officer (CFO)"
+  },
+  {
+    "date": "2018-02-02T14:22:10.007",
+    "quarter": "2018Q1",
+    "role": "director",
+    "text": "Resignation of Director"
+  },
+  {
+    "date": "2020-07-09T13:48:04.94",
+    "quarter": "2020Q3",
+    "role": "cfo",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Chief Financial Officer (CFO)"
+  },
+  {
+    "date": "2020-07-09T13:47:30.387",
+    "quarter": "2020Q3",
+    "role": "cfo",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Chief Financial Officer (CFO)"
+  }
+]

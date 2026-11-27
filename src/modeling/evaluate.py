@@ -64,7 +64,8 @@ def evaluate_model(model_dict: dict, test_df: pd.DataFrame, model_name: str) -> 
     if not avail:
         return {}
 
-    X_test = test_df[avail].fillna(0)
+    # Impute with the training-split medians used at fit time (not 0)
+    X_test = test_df[avail].fillna(model_dict.get("fill_values", {})).fillna(0)
     y_test = test_df["crash_label"].values
 
     if y_test.sum() == 0:

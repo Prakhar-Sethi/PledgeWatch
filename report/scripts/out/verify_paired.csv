@@ -1,0 +1,5 @@
+comparison,d_auc_roc,roc_lo,roc_hi,d_auc_pr,pr_lo,pr_hi
+M2_pledge_price_fin - M1_pledge_only,0.1986,0.1326,0.2613,0.0815,0.0443,0.1358
+M4_full - M5_baseline_no_tone,-0.0151,-0.0352,0.0035,-0.0011,-0.0181,0.0176
+M8_full_plus_kmp - M4_full,0.0089,-0.0081,0.0268,0.0053,-0.0167,0.0279
+M6_gru_timeseries - M4_full,-0.1205,-0.1879,-0.06,0.0272,-0.0245,0.0844

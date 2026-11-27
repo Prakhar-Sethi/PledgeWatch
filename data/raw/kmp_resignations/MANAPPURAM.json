@@ -1,0 +1,32 @@
+[
+  {
+    "date": "2015-02-05T10:52:13",
+    "quarter": "2015Q1",
+    "role": "company_secretary",
+    "text": "Resignation of Company Secretary"
+  },
+  {
+    "date": "2018-08-09T15:32:42.843",
+    "quarter": "2018Q3",
+    "role": "director",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Director"
+  },
+  {
+    "date": "2019-11-06T16:48:09.07",
+    "quarter": "2019Q4",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  },
+  {
+    "date": "2021-10-18T18:14:54.3",
+    "quarter": "2021Q4",
+    "role": "director",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Director"
+  },
+  {
+    "date": "2021-10-18T18:06:59.18",
+    "quarter": "2021Q4",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Chairman"
+  }
+]

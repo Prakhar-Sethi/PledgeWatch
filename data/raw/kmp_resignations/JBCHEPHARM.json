@@ -1,0 +1,74 @@
+[
+  {
+    "date": "2015-03-31T15:03:05",
+    "quarter": "2015Q1",
+    "role": "director",
+    "text": "Resignation of Director"
+  },
+  {
+    "date": "2016-11-23T12:42:48",
+    "quarter": "2016Q4",
+    "role": "director",
+    "text": "Resignation of Director"
+  },
+  {
+    "date": "2016-09-29T10:33:30",
+    "quarter": "2016Q3",
+    "role": "director",
+    "text": "Resignation of Director"
+  },
+  {
+    "date": "2016-03-11T13:03:13",
+    "quarter": "2016Q1",
+    "role": "director",
+    "text": "Resignation of Director"
+  },
+  {
+    "date": "2019-09-30T14:22:15.503",
+    "quarter": "2019Q3",
+    "role": "director",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Director"
+  },
+  {
+    "date": "2019-09-30T14:19:19.493",
+    "quarter": "2019Q3",
+    "role": "director",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Director"
+  },
+  {
+    "date": "2020-11-10T20:24:23.107",
+    "quarter": "2020Q4",
+    "role": "auditor",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Statutory Auditors"
+  },
+  {
+    "date": "2020-11-10T20:21:01.683",
+    "quarter": "2020Q4",
+    "role": "director",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Director"
+  },
+  {
+    "date": "2020-10-05T11:50:01.967",
+    "quarter": "2020Q4",
+    "role": "director",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Director"
+  },
+  {
+    "date": "2021-08-31T16:22:28.45",
+    "quarter": "2021Q3",
+    "role": "cfo",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Chief Financial Officer (CFO)"
+  },
+  {
+    "date": "2023-12-05T19:44:18.183",
+    "quarter": "2023Q4",
+    "role": "cfo",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Chief Financial Officer (CFO)"
+  },
+  {
+    "date": "2023-09-07T17:06:30.84",
+    "quarter": "2023Q3",
+    "role": "cfo",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Chief Financial Officer (CFO)"
+  }
+]

@@ -1,0 +1,50 @@
+[
+  {
+    "date": "2018-11-13T17:48:43.873",
+    "quarter": "2018Q4",
+    "role": "company_secretary",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Company Secretary / Compliance Officer"
+  },
+  {
+    "date": "2020-12-14T14:59:07.623",
+    "quarter": "2020Q4",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  },
+  {
+    "date": "2023-11-30T16:05:30.947",
+    "quarter": "2023Q4",
+    "role": "cfo",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Chief Financial Officer (CFO)"
+  },
+  {
+    "date": "2023-11-30T16:03:18.15",
+    "quarter": "2023Q4",
+    "role": "director",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Director"
+  },
+  {
+    "date": "2023-10-19T10:54:18.67",
+    "quarter": "2023Q4",
+    "role": "director",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Director"
+  },
+  {
+    "date": "2023-10-19T10:47:31.607",
+    "quarter": "2023Q4",
+    "role": "cfo",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Chief Financial Officer (CFO)"
+  },
+  {
+    "date": "2024-10-17T12:27:49.097",
+    "quarter": "2024Q4",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  },
+  {
+    "date": "2024-07-09T12:29:42.387",
+    "quarter": "2024Q3",
+    "role": "company_secretary",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Company Secretary / Compliance Officer"
+  }
+]

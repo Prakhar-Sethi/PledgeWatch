@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-PledgeWatch: early-warning system for Indian stock crashes driven by promoter share pledging. Multi-modal XGBoost classifier (pledge data + price/financial ratios + LLM-extracted earnings-call tone) with SHAP explainability, written up as an IEEE conference paper (`paper/main.tex`).
+PledgeWatch: early-warning system for Indian stock crashes driven by promoter share pledging. Multi-modal XGBoost classifier (pledge data + price/financial ratios + LLM-extracted earnings-call tone) with SHAP explainability, written up as a Springer LNCS paper for PAKDD 2027 (`paper/main.tex`, compile with `cd paper && tectonic main.tex`).
 
 ## Commands
 

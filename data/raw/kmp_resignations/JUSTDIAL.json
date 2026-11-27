@@ -1,0 +1,32 @@
+[
+  {
+    "date": "2015-11-04T08:22:20",
+    "quarter": "2015Q4",
+    "role": "other_kmp",
+    "text": "Resignation of the Chief Technology Officer"
+  },
+  {
+    "date": "2016-10-19T16:44:56",
+    "quarter": "2016Q4",
+    "role": "other_kmp",
+    "text": "Resignation of Chief Technology Officer"
+  },
+  {
+    "date": "2016-05-28T08:09:52",
+    "quarter": "2016Q2",
+    "role": "director",
+    "text": "Cessation of Director"
+  },
+  {
+    "date": "2019-08-13T17:50:53.12",
+    "quarter": "2019Q3",
+    "role": "company_secretary",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Company Secretary / Compliance Officer"
+  },
+  {
+    "date": "2020-12-04T21:01:40.333",
+    "quarter": "2020Q4",
+    "role": "director",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Director"
+  }
+]

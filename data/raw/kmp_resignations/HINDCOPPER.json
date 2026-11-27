@@ -1,0 +1,50 @@
+[
+  {
+    "date": "2015-08-05T18:27:27",
+    "quarter": "2015Q3",
+    "role": "director",
+    "text": "Cessation of Director"
+  },
+  {
+    "date": "2015-04-22T17:26:01",
+    "quarter": "2015Q2",
+    "role": "director",
+    "text": "Resignation of Director"
+  },
+  {
+    "date": "2015-01-06T12:09:39",
+    "quarter": "2015Q1",
+    "role": "director",
+    "text": "Cessation of Director"
+  },
+  {
+    "date": "2016-10-26T18:32:13",
+    "quarter": "2016Q4",
+    "role": "director",
+    "text": "Cessation of Director"
+  },
+  {
+    "date": "2016-08-12T19:37:11",
+    "quarter": "2016Q3",
+    "role": "director",
+    "text": "Cessation of Director"
+  },
+  {
+    "date": "2016-02-02T18:12:02",
+    "quarter": "2016Q1",
+    "role": "director",
+    "text": "Cessation of Director"
+  },
+  {
+    "date": "2019-10-18T17:48:17.537",
+    "quarter": "2019Q4",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  },
+  {
+    "date": "2021-07-19T10:55:04.647",
+    "quarter": "2021Q3",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  }
+]

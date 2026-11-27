@@ -1,0 +1,26 @@
+[
+  {
+    "date": "2017-10-16T17:45:14.197",
+    "quarter": "2017Q4",
+    "role": "company_secretary",
+    "text": "Resignation of Company Secretary / Compliance Officer"
+  },
+  {
+    "date": "2017-10-06T18:00:12.013",
+    "quarter": "2017Q4",
+    "role": "director",
+    "text": "Resignation of Director"
+  },
+  {
+    "date": "2021-09-04T14:15:22.123",
+    "quarter": "2021Q3",
+    "role": "company_secretary",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Company Secretary / Compliance Officer"
+  },
+  {
+    "date": "2021-07-30T15:06:55.257",
+    "quarter": "2021Q3",
+    "role": "director",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Director"
+  }
+]

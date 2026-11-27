@@ -189,6 +189,12 @@ def run_phase_3a2():
         update_progress("FAILED", "Phase 3A2: Train Time-Series Model (M6)", "No test positives")
         return None
 
+    # Persist per-row test scores so paired comparisons against XGBoost are possible
+    test_meta = [m for m, keep in zip(meta, test_mask) if keep]
+    pd.DataFrame(test_meta, columns=["nse_symbol", "quarter"]).assign(
+        m6_score=y_score, crash_label=y_test).to_parquet(
+        PROCESSED_DIR / "m6_test_scores.parquet", index=False)
+
     y_pred = (y_score >= 0.5).astype(int)
     auc_roc = roc_auc_score(y_test, y_score)
     auc_pr = average_precision_score(y_test, y_score)

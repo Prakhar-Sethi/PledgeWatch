@@ -197,7 +197,9 @@ def run_phase_3a():
             trained_features[model_name] = feat_list
             model_path = MODELS_DIR / f"{model_name}.pkl"
             with open(model_path, "wb") as f:
-                pickle.dump({"model": model, "features": feat_list}, f)
+                fill = tr[feat_list].median().to_dict()
+                pickle.dump({"model": model, "features": feat_list,
+                             "fill_values": fill}, f)
             logger.info(f"Saved {model_name} to {model_path}")
 
     # Save feature lists

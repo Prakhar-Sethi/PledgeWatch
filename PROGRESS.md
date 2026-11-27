@@ -1,7 +1,7 @@
 === CURRENT STATUS ===
-Last completed step: Phase 1E: Employee Review Sentiment
+Last completed step: Phase 3C: SHAP Analysis
 Next step to run: (see log)
-Overall progress: 32/18 steps done
+Overall progress: 54/18 steps done
 Blocking issues: None
 =====================
 
@@ -45,3 +45,26 @@ Blocking issues: None
 [DONE] 2026-11-13 18:15 | Phase 3A2: Train Time-Series Model (M6) | M6 (GRU+attention) AUC-ROC=0.6496, AUC-PR=0.1195. Best XGBoost variant AUC-ROC=0.6664 -> M6 UNDERPERFORMS XGBoost.
 [DONE] 2026-11-13 18:16 | Phase 3C: SHAP Analysis | SHAP analysis complete; 6 figures saved to paper/figures/
 [FAILED] 2026-11-13 18:17 | Phase 1E: Employee Review Sentiment | No AI-agent-permitted source available this run
+[DONE] 2026-11-13 19:16 | Phase 1C: Transcript Collector | Collected 1080 transcripts for 262 companies (412.2% coverage); 1271 links found
+[FAILED] 2026-11-13 19:16 | Phase 2C: LLM Tone Features | API key missing
+[DONE] 2026-11-13 19:16 | Phase 2D: Assemble Dataset | Master dataset: 9885 rows, 1648 positives, 942 with tone features
+[DONE] 2026-11-13 19:16 | Realtime Monitor: Check Transcripts | 3 new transcripts scored and dataset refreshed
+[DONE] 2026-11-13 21:44 | Phase 1F: KMP Resignation Scraper | Checked 238/262 companies; 190 with >=1 resignation event; 712 total events found
+[DONE] 2026-11-15 12:54 | Phase 2A: Pledge Features | Computed pledge features for 247 companies, 9885 rows
+[DONE] 2026-11-15 12:54 | Phase 2F: KMP Resignation Features | KMP resignation features: 9584/9885 company-quarters checked (238/247 companies), 566 quarters with >=1 resignation
+[DONE] 2026-11-15 12:54 | Phase 2D: Assemble Dataset | Master dataset: 9885 rows, 1648 positives, 942 with tone features
+[DONE] 2026-11-15 12:54 | Phase 3A: Train Models | Trained 6/5 models: ['M1_pledge_only', 'M2_pledge_price_fin', 'M3_tone_only', 'M4_full', 'M5_baseline_no_tone', 'M8_full_plus_kmp']
+[DONE] 2026-11-15 12:54 | Phase 3B: Evaluate Models | Evaluated 6 models; best AUC-ROC=0.7381
+[DONE] 2026-11-15 13:09 | Phase 3A2: Train Time-Series Model (M6) | M6 (GRU+attention) AUC-ROC=0.6137, AUC-PR=0.1782. Best XGBoost variant AUC-ROC=0.7381 -> M6 UNDERPERFORMS XGBoost.
+[DONE] 2026-11-15 13:09 | Phase 3C: SHAP Analysis | SHAP analysis complete; 6 figures saved to paper/figures/
+[DONE] 2026-11-15 13:11 | Phase 2A: Pledge Features | Computed pledge features for 247 companies, 9885 rows
+[DONE] 2026-11-15 13:11 | Phase 2D: Assemble Dataset | Master dataset: 9885 rows, 1648 positives, 942 with tone features
+[DONE] 2026-11-15 13:11 | Phase 3A: Train Models | Trained 6/5 models: ['M1_pledge_only', 'M2_pledge_price_fin', 'M3_tone_only', 'M4_full', 'M5_baseline_no_tone', 'M8_full_plus_kmp']
+[DONE] 2026-11-15 13:11 | Phase 3B: Evaluate Models | Evaluated 6 models; best AUC-ROC=0.7279
+[DONE] 2026-11-15 13:11 | Phase 3A2: Train Time-Series Model (M6) | M6 (GRU+attention) AUC-ROC=0.6032, AUC-PR=0.1927. Best XGBoost variant AUC-ROC=0.7279 -> M6 UNDERPERFORMS XGBoost.
+[DONE] 2026-11-15 13:11 | Phase 3C: SHAP Analysis | SHAP analysis complete; 6 figures saved to paper/figures/
+[DONE] 2026-11-15 13:14 | Phase 2D: Assemble Dataset | Master dataset: 9885 rows, 1648 positives, 943 with tone features
+[DONE] 2026-11-15 13:14 | Phase 3A: Train Models | Trained 6/5 models: ['M1_pledge_only', 'M2_pledge_price_fin', 'M3_tone_only', 'M4_full', 'M5_baseline_no_tone', 'M8_full_plus_kmp']
+[DONE] 2026-11-15 13:14 | Phase 3B: Evaluate Models | Evaluated 6 models; best AUC-ROC=0.7215
+[DONE] 2026-11-15 13:14 | Phase 3A2: Train Time-Series Model (M6) | M6 (GRU+attention) AUC-ROC=0.5858, AUC-PR=0.1937. Best XGBoost variant AUC-ROC=0.7215 -> M6 UNDERPERFORMS XGBoost.
+[DONE] 2026-11-15 13:14 | Phase 3C: SHAP Analysis | SHAP analysis complete; 6 figures saved to paper/figures/

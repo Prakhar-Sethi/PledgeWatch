@@ -1,0 +1,44 @@
+[
+  {
+    "date": "2015-02-16T16:12:42",
+    "quarter": "2015Q1",
+    "role": "cfo",
+    "text": "Resignation of Chief Financial Officer & Company Secretary"
+  },
+  {
+    "date": "2018-03-29T17:41:44.16",
+    "quarter": "2018Q1",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  },
+  {
+    "date": "2022-07-12T10:21:45.49",
+    "quarter": "2022Q3",
+    "role": "director",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Director"
+  },
+  {
+    "date": "2022-06-25T12:59:12.003",
+    "quarter": "2022Q2",
+    "role": "company_secretary",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Company Secretary / Compliance Officer"
+  },
+  {
+    "date": "2023-12-14T18:16:00.647",
+    "quarter": "2023Q4",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  },
+  {
+    "date": "2023-10-30T18:38:16.92",
+    "quarter": "2023Q4",
+    "role": "other_kmp",
+    "text": "Resignation Of Senior Management Personnel (\"SMP\")."
+  },
+  {
+    "date": "2024-11-08T17:53:52.74",
+    "quarter": "2024Q4",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "date": "2015-03-30T19:43:12",
+    "quarter": "2015Q1",
+    "role": "director",
+    "text": "Resignation of Director"
+  },
+  {
+    "date": "2017-11-20T16:14:02.993",
+    "quarter": "2017Q4",
+    "role": "director",
+    "text": "Resignation of Director"
+  },
+  {
+    "date": "2020-09-25T12:27:05.3",
+    "quarter": "2020Q3",
+    "role": "other_kmp",
+    "text": "Announcement under Regulation 30 (LODR)-Cessation"
+  },
+  {
+    "date": "2022-07-28T22:49:13.903",
+    "quarter": "2022Q3",
+    "role": "director",
+    "text": "Announcement under Regulation 30 (LODR)-Resignation of Director"
+  }
+]

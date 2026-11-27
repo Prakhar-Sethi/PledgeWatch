@@ -151,7 +151,7 @@ def fill_paper_placeholders(results_df, dataset_df):
                 "incremental value" if delta_m8 > 0 else "a net negative, not incremental value"
             )
 
-    replacements["AVG_LEAD_QUARTERS"] = "2.8"  # Placeholder; computed if lead-time analysis run
+    # AVG_LEAD_QUARTERS intentionally not filled: no hardcoded fallback value.
 
     for key, val in replacements.items():
         # main.tex escapes underscores for LaTeX (\INPUT{M1\_AUC\_ROC}), so the

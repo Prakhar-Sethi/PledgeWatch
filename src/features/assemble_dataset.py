@@ -11,7 +11,8 @@ import pandas as pd
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
-from src.utils.config import PROCESSED_DIR, LABELS_DIR, TRAIN_END, VAL_END
+from src.utils.config import PROCESSED_DIR, LABELS_DIR, TRAIN_END, VAL_END, RAW_DIR
+from src.scraping.build_crash_labels import SEED_CRASHES
 from src.utils.helpers import logger, update_progress
 
 
@@ -75,6 +76,27 @@ def run_phase_2d():
         if not df.empty and "nse_symbol" in df.columns:
             df["nse_symbol"] = df["nse_symbol"].astype(str).str.strip().str.upper()
 
+    # Point-in-time alignment. The label for quarter q covers (q_end, q_end+182d],
+    # so every feature must be public by q_end. Shareholding/pledge disclosures
+    # are filed up to 21 days after quarter end, and earnings calls about quarter q
+    # are held 4-8 weeks after it ends; transcripts are keyed to the fiscal quarter
+    # they discuss. Both are therefore shifted forward one quarter: the row for q
+    # uses disclosures/calls about q-1, which are public before q_end.
+    def _next_quarter(q: str) -> str:
+        m = re.match(r"(\d{4})Q([1-4])", str(q))
+        if not m:
+            return q
+        yr, qn = int(m.group(1)), int(m.group(2))
+        return f"{yr + 1}Q1" if qn == 4 else f"{yr}Q{qn + 1}"
+
+    if not pledge_df.empty:
+        keys = pledge_df[["nse_symbol", "quarter"]].drop_duplicates()
+        lagged = pledge_df.copy()
+        lagged["quarter"] = lagged["quarter"].map(_next_quarter)
+        pledge_df = keys.merge(lagged, on=["nse_symbol", "quarter"], how="left")
+    if not tone_df.empty:
+        tone_df["quarter"] = tone_df["quarter"].map(_next_quarter)
+
     if labels_df["nse_symbol"].dtype == object:
         labels_df["nse_symbol"] = labels_df["nse_symbol"].str.upper()
 
@@ -132,6 +154,36 @@ def run_phase_2d():
     base_df["split"] = base_df["quarter"].apply(
         lambda q: assign_split(q, TRAIN_END, VAL_END)
     )
+
+    # Exclude label-censored rows: a company-quarter's label is only observed if
+    # daily prices cover the whole 182-day forward window. Rows past the end of
+    # the price data (or before a stock's first listing / after delisting) would
+    # otherwise silently default to crash_label=0. Seed crashes are kept.
+    price_dir = RAW_DIR / "nse_prices"
+    first_last = {}
+    for sym in base_df["nse_symbol"].unique():
+        fp = price_dir / f"{sym}.csv"
+        if fp.exists():
+            try:
+                d = pd.read_csv(fp, usecols=["date"], parse_dates=["date"])["date"]
+                if len(d):
+                    first_last[sym] = (d.min(), d.max())
+            except Exception:
+                pass
+
+    def _observed(row) -> bool:
+        if (row["nse_symbol"], row["quarter"]) in SEED_CRASHES:
+            return True
+        m = re.match(r"(\d{4})Q([1-4])", str(row["quarter"]))
+        if not m or row["nse_symbol"] not in first_last:
+            return False
+        q_end = pd.Period(f"{m.group(1)}Q{m.group(2)}", freq="Q").end_time.normalize()
+        lo, hi = first_last[row["nse_symbol"]]
+        return lo <= q_end and q_end + pd.Timedelta(days=182) <= hi
+
+    observed = base_df.apply(_observed, axis=1)
+    base_df.loc[~observed, "split"] = "censored"
+    logger.info(f"Label-censored rows excluded from all splits: {int((~observed).sum())}")
 
     # Add sortable quarter for ordering
     base_df["quarter_sort"] = base_df["quarter"].apply(quarter_to_sortable)
