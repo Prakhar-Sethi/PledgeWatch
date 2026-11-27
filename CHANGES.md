@@ -1,3 +1,44 @@
+# Changes: point-in-time audit and baselines (2026-11-27/28)
+
+Audit for the final B.Tech report. Every change below was checked against the
+data; numbers are in `data/processed/results_table.csv` and
+`data/processed/robustness/`.
+
+1. **Pledge quarter bug.** `bse_scraper._normalize_quarter` mapped months to
+   Indian fiscal-quarter numbers but kept the calendar year (Mar-2020 ->
+   "2020Q4", Jun-2020 -> "2020Q1"), while prices and labels use calendar
+   quarters. Every pledge row was misaligned (Q1-Q3 shifted one quarter early,
+   cancelling the publication lag; March data shifted three quarters late).
+   Fixed the scraper; migrated raw CSVs with `scripts/fix_pledge_quarter_basis.py`.
+2. **Seed labels no longer forced.** Forcing made DHFL 2019Q3 (no price data,
+   all features missing) and ADANIENT 2023Q1 (15% drawdown, test split)
+   positives. Seeds are now a reference check (`data/labels/reference_crash_check.csv`):
+   7/10 detected by measured drawdown.
+3. **Purged split.** Rows whose 182-day label window crosses the end of their
+   split (910 rows: 2020Q3-Q4, 2022Q3-Q4) are excluded.
+4. **XGBoost tuned on validation.** With purging, the fixed max_depth=4 config
+   scores AUC 0.51 on validation and 0.42 on test (10 seeds: 0.47 +/- 0.06).
+   Tree depth / min_child_weight are now selected on validation AUC-PR
+   (selects depth 1 for M2/M4/M5/M8). The fixed config is reported as a
+   sensitivity check only.
+5. **Baselines added** (logistic regression, random forest, volatility rule,
+   pledge rule). The volatility rule is the strongest ranker on test
+   (AUC 0.843 vs 0.720 for M2) and in every walk-forward fold.
+6. **Robustness module**: paired bootstrap, 10 seeds, walk-forward (tuned
+   inside each fold), COVID exclusion, subgroups, onsets, pledge coverage.
+7. **Evaluation**: Brier score, recall in top decile, F1 threshold chosen on
+   validation; per-row test scores saved to `test_scores.parquet`.
+8. **M6** imputes with training medians (was all-split medians).
+9. **Removed** a synthetic-data fallback in the DHFL timeseries figure and
+   stale figures (`shap_dhfl.png`, `zeel_timeseries.png`).
+
+Known, documented, not fixed: pledge data exists only from 2018 (pledge
+availability is confounded with time); financial ratios are a constant
+sentinel; `market_cap_log` is log price; transcript quarter keys mix
+discussed-quarter and announcement-quarter (both conservative, never
+earlier than publication). `paper/main.tex` reflects the pre-audit pipeline
+(commit 86cbf3d) and has not been updated.
+
 # Changes: faculty-suggestion round (2026-11-13)
 
 Faculty gave four suggestions on PledgeWatch: (1) also train a time-series

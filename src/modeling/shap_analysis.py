@@ -119,13 +119,13 @@ def plot_dhfl_timeseries(df: pd.DataFrame, out_path: Path):
     """DHFL pledge % over time with crash event marker."""
     dhfl_df = df[df["nse_symbol"].str.upper() == "DHFL"].copy()
 
-    if dhfl_df.empty:
-        # Try to load directly from prices
-        logger.warning("DHFL not in master dataset; creating synthetic demo plot")
-        quarters = [f"{yr}Q{q}" for yr in range(2017, 2020) for q in range(1, 5)]
-        pledge_vals = [15, 18, 22, 28, 35, 45, 58, 65, 72, 78, 82, 90]
-        pledge_vals = pledge_vals[:len(quarters)]
-        dhfl_df = pd.DataFrame({"quarter": quarters[:len(pledge_vals)], "pledge_pct_promoter": pledge_vals})
+    # Never draw placeholder values: if the scraped data has no DHFL pledge
+    # history (it currently does not), skip the figure and remove any stale copy.
+    if dhfl_df.empty or dhfl_df["pledge_pct_promoter"].notna().sum() == 0:
+        logger.warning("DHFL has no pledge data in master dataset; skipping timeseries figure")
+        if out_path.exists():
+            out_path.unlink()
+        return
 
     dhfl_df = dhfl_df.sort_values("quarter")
     x = range(len(dhfl_df))

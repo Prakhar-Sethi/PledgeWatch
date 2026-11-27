@@ -1,7 +1,11 @@
 """
 Phase 1D: Crash Event Label Builder
 Identifies crash events via 30% max drawdown in 6m post quarter-end.
-Cross-validates against hardcoded seed cases + Google News verification.
+Labels come from measured drawdowns only. SEED_CRASHES is a list of
+well-known reference episodes that is checked against the measured labels
+(written to data/labels/reference_crash_check.csv) but no longer forces
+positives: forcing them labelled rows with no price data (DHFL) and one
+mis-timed episode (ADANIENT 2023Q1, measured drawdown 15%) as crashes.
 """
 
 import sys
@@ -74,11 +78,6 @@ def compute_crash_label(symbol: str, quarter: str, threshold: float) -> dict:
         "drawdown_verified": 0, "news_headline": "", "news_url": "",
     }
 
-    is_seed = (symbol, quarter) in SEED_CRASHES
-    if is_seed:
-        result["crash_label"] = 1
-        result["drawdown_verified"] = 1
-
     if prices_df.empty:
         return result
 
@@ -97,7 +96,7 @@ def compute_crash_label(symbol: str, quarter: str, threshold: float) -> dict:
     max_dd = compute_max_drawdown(window)
     result["max_drawdown_pct"] = round(max_dd * 100, 2)
 
-    if max_dd >= threshold or is_seed:
+    if max_dd >= threshold:
         result["crash_label"] = 1
 
     return result
@@ -213,6 +212,19 @@ def run_phase_1d(universe_df: pd.DataFrame = None, threshold: float = None):
 
     out_path = LABELS_DIR / "crash_events.csv"
     df.to_csv(out_path, index=False)
+
+    # Reference-episode check: does the measured label agree with the
+    # well-known crash list? Missing rows mean no price data for that stock.
+    ref_rows = []
+    for sym, q in sorted(SEED_CRASHES):
+        hit = df[(df["nse_symbol"] == sym) & (df["quarter"] == q)]
+        has_prices = not load_price_data(sym).empty
+        ref_rows.append({
+            "nse_symbol": sym, "quarter": q, "price_data": int(has_prices),
+            "max_drawdown_pct": float(hit["max_drawdown_pct"].iloc[0]) if len(hit) else None,
+            "measured_crash_label": int(hit["crash_label"].iloc[0]) if len(hit) else None,
+        })
+    pd.DataFrame(ref_rows).to_csv(LABELS_DIR / "reference_crash_check.csv", index=False)
 
     pos = df["crash_label"].sum()
     neg = len(df) - pos

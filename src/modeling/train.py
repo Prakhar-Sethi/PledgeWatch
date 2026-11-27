@@ -58,6 +58,14 @@ XGB_PARAMS = {
 }
 
 
+# Tree-complexity grid searched per model on validation AUC-PR (the same
+# criterion used for early stopping). The earlier fixed configuration
+# (max_depth=4, min_child_weight=1) is in the grid; with purged splits it
+# scores near chance on validation, so it is no longer assumed.
+XGB_GRID = [{"max_depth": d, "min_child_weight": w}
+            for d in (1, 2, 3, 4, 6) for w in (1, 10, 50)]
+
+
 def get_available_features(df: pd.DataFrame, feature_list: list) -> list:
     return [f for f in feature_list if f in df.columns]
 
@@ -93,16 +101,23 @@ def train_model(train_df: pd.DataFrame, val_df: pd.DataFrame,
     pos_count = (y_train == 1).sum()
     scale_pos = float(neg_count) / float(pos_count) if pos_count > 0 else 1.0
 
-    params = XGB_PARAMS.copy()
-    params["scale_pos_weight"] = scale_pos
-
-    model = XGBClassifier(**params)
-    model.fit(
-        X_train, y_train,
-        eval_set=[(X_val, y_val)],
-        verbose=False,
-    )
-    logger.info(f"{model_name}: best_iteration={model.best_iteration}, "
+    from sklearn.metrics import average_precision_score
+    best = None
+    for cfg in XGB_GRID:
+        params = XGB_PARAMS.copy()
+        params.pop("use_label_encoder", None)
+        params.update(cfg)
+        params["scale_pos_weight"] = scale_pos
+        model = XGBClassifier(**params)
+        model.fit(X_train, y_train, eval_set=[(X_val, y_val)], verbose=False)
+        val_ap = average_precision_score(y_val, model.predict_proba(X_val)[:, 1])
+        if best is None or val_ap > best[0]:
+            best = (val_ap, cfg, model)
+    val_ap, cfg, model = best
+    model.selected_config = dict(cfg)
+    model.val_auc_pr = float(val_ap)
+    logger.info(f"{model_name}: selected {cfg} (val AUC-PR={val_ap:.4f}), "
+                f"best_iteration={model.best_iteration}, "
                 f"scale_pos_weight={scale_pos:.1f}, features={len(avail)}")
     return model, avail
 
@@ -199,7 +214,9 @@ def run_phase_3a():
             with open(model_path, "wb") as f:
                 fill = tr[feat_list].median().to_dict()
                 pickle.dump({"model": model, "features": feat_list,
-                             "fill_values": fill}, f)
+                             "fill_values": fill,
+                             "selected_config": model.selected_config,
+                             "val_auc_pr": model.val_auc_pr}, f)
             logger.info(f"Saved {model_name} to {model_path}")
 
     # Save feature lists

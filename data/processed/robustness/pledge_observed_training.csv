@@ -1,0 +1,5 @@
+model,training,train_rows,train_positives,first_quarter,max_depth,min_child_weight,n,positives,auc_roc,auc_pr,precision_top10pct
+M1,all training rows,4389,1113,2015Q1,6,1,1432,94,0.5617,0.1294,0.0909
+M1,pledge-disclosed rows only,726,200,2018Q2,6,1,1432,94,0.5762,0.1374,0.1049
+M2,all training rows,4389,1113,2015Q1,1,1,1432,94,0.7201,0.1426,0.1049
+M2,pledge-disclosed rows only,726,200,2018Q2,2,10,1432,94,0.5641,0.1134,0.0909

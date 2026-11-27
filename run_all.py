@@ -234,6 +234,10 @@ def main():
     _, ok = run_step("Phase 3A: Train Models", run_phase_3a, completed)
     results_summary["3A"] = "DONE" if ok else "FAILED"
 
+    from src.modeling.baselines import run_phase_3a3
+    _, ok = run_step("Phase 3A3: Baseline Models", run_phase_3a3, completed)
+    results_summary["3A3"] = "DONE" if ok else "FAILED"
+
     results_df, ok = run_step("Phase 3B: Evaluate Models", run_phase_3b, completed)
     results_summary["3B"] = "DONE" if ok else "FAILED"
 
@@ -248,6 +252,10 @@ def main():
 
     _, ok = run_step("Phase 3C: SHAP Analysis", run_phase_3c, completed)
     results_summary["3C"] = "DONE" if ok else "FAILED"
+
+    from src.modeling.robustness import run_phase_3d
+    _, ok = run_step("Phase 3D: Robustness Analyses", run_phase_3d, completed)
+    results_summary["3D"] = "DONE" if ok else "FAILED"
 
     # ── Phase 4: Paper ─────────────────────────────────────────
     logger.info("Filling paper placeholders with actual results...")

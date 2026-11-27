@@ -24,8 +24,11 @@ python -m src.features.financial_features
 python -m src.features.tone_extractor
 python -m src.features.assemble_dataset
 python -m src.modeling.train
+python -m src.modeling.baselines
 python -m src.modeling.evaluate
+python -m src.modeling.train_timeseries   # separate process (torch/xgboost OpenMP)
 python -m src.modeling.shap_analysis
+python -m src.modeling.robustness
 ```
 
 No test suite, linter, or build step exists in this repo.
@@ -47,11 +50,15 @@ All paths/dates/thresholds are centralized in `config.yaml`, loaded once by `src
 
 ### Model ablation (M1–M5)
 
-M4 (full model) vs M5 (same tone-available subset, tone features dropped) is the key comparison isolating tone's incremental value; M1/M2 run on the full universe, M3/M4/M5 only on the transcript-available subset. See README.md "Model Variants" table for the exact feature sets.
+M4 (full model) vs M5 (tone features dropped) is the key comparison isolating tone's incremental value. Both run on the full universe (tone imputed -1 where no transcript), so M5 is identical to M2; only M3 (tone only) uses the transcript-available subset. XGBoost tree complexity is chosen per model on validation (`XGB_GRID`); baselines B1–B4 live in `baselines.py`, robustness checks in `robustness.py`. See README.md "Model Variants".
 
 ### Crash labels
 
-`max_drawdown(t, t+180d) >= 30%`, with ten hardcoded seed cases always positive and an auto-lowering threshold to 25% if positives fall below 20 — both in `build_crash_labels.py`, not `config.yaml`. Temporal split boundaries (`train_end`/`val_end`) are in `config.yaml`.
+`max_drawdown(t, t+182d) >= 30%` from measured prices only; ten hardcoded reference episodes (`SEED_CRASHES` in `build_crash_labels.py`) are checked against labels (`data/labels/reference_crash_check.csv`) but not forced positive. Auto-lowering threshold to 25% if positives fall below 20 is also there, not `config.yaml`. Temporal split boundaries (`train_end`/`val_end`) are in `config.yaml`; `assemble_dataset.py` additionally marks `censored` (no full forward window) and `purged` (label window crosses split end) rows, which are excluded from train/val/test.
+
+### Pledge quarters are calendar quarters
+
+`bse_scraper._normalize_quarter` used to emit fiscal-quarter numbers with the calendar year; raw CSVs were migrated by `scripts/fix_pledge_quarter_basis.py` (marker `data/raw/bse_pledging/QUARTER_BASIS.txt`). Don't re-run the migration on freshly scraped data.
 
 ## Working with this repo
 

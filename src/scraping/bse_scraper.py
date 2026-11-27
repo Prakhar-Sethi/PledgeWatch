@@ -131,11 +131,16 @@ def _normalize_quarter(s: str) -> str:
     if re.match(r"^\d{4}Q[1-4]$", s):
         return s
 
+    # Calendar quarters, matching prices and crash labels (Q1 = Jan-Mar).
+    # An earlier version mapped months to Indian fiscal quarters while keeping
+    # the calendar year (Mar-2020 -> "2020Q4"), which misaligned every pledge
+    # row against the label grid; scripts/fix_pledge_quarter_basis.py migrates
+    # CSVs scraped with that mapping.
     month_to_q = {
-        1: 4, 2: 4, 3: 4,   # Jan-Mar → Q4 (Indian FY ends Mar)
-        4: 1, 5: 1, 6: 1,   # Apr-Jun → Q1
-        7: 2, 8: 2, 9: 2,   # Jul-Sep → Q2
-        10: 3, 11: 3, 12: 3, # Oct-Dec → Q3
+        1: 1, 2: 1, 3: 1,
+        4: 2, 5: 2, 6: 2,
+        7: 3, 8: 3, 9: 3,
+        10: 4, 11: 4, 12: 4,
     }
     month_map = {
         "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,

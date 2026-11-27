@@ -109,13 +109,13 @@ Extracted from CEO/MD Q&A speech turns via DeepSeek V3 (OpenAI-compatible API, `
 | M1 | Pledge only | Full universe |
 | M2 | Pledge + Price + Financial | Full universe |
 | M3 | Tone only | Transcript-available subset |
-| M4 | All features (full model) | Transcript-available subset |
-| M5 | M2 features, same subset as M4 | Transcript-available subset |
+| M4 | All features (full model) | Full universe; tone = -1 where no transcript |
+| M5 | M2 features (no tone), same rows as M4 — identical to M2 by construction | Full universe |
 | M6 | GRU + attention over an 8-quarter window of M4 features (sequential, PyTorch) | Full universe |
 | M7 | M4 features + employee review sentiment | Tone + employee-review subset (currently 0% coverage, see below) |
 | M8 | M4 features + KMP/director/auditor resignation signal | Full universe, imputed where not yet scraped (partial coverage, see below) |
 
-M4 vs M5 is the critical ablation: identical data, identical XGBoost config, only difference is presence of tone features. **On the current test split this does not show tone adding value** — M5 matches or slightly exceeds M4 on both AUC-ROC and AUC-PR, within bootstrap CI overlap (see `CHANGES.md` for why an earlier draft of the paper claimed the opposite, and the placeholder-substitution bug that let that go unchecked).
+M4 vs M5 is the critical ablation: identical rows, identical tuning procedure, only difference is presence of tone features. (Because M4 is trained on the full universe with tone imputed, M5 is literally M2.) **On the current test split this does not show tone adding value** — M5 matches or slightly exceeds M4 on both AUC-ROC and AUC-PR, within bootstrap CI overlap (see `CHANGES.md` for why an earlier draft of the paper claimed the opposite, and the placeholder-substitution bug that let that go unchecked).
 
 M6 is trained by `src/modeling/train_timeseries.py` and evaluated with the same metrics as M1-M5; it underperforms the best XGBoost variant on AUC-ROC but attains the highest AUC-PR of all six models — a mixed result, reported as such.
 
@@ -123,7 +123,11 @@ M7 is specified in `train.py`/`evaluate.py` but not trainable right now: `src/sc
 
 M8 is the practical alternative to M7: `src/scraping/kmp_resignation_scraper.py` pulls director/CFO/company-secretary/auditor resignation disclosures (SEBI LODR Reg. 30) from the same BSE announcements API already used for transcripts — no robots.txt conflict, no new source. A resignation cluster is a well-documented pre-crash signal (DHFL, IL&FS, Yes Bank); our own scrape already found ZEEL had 3 director resignations clustered in 2019Q4, matching this paper's own crash case study for ZEEL. BSE's API is slow (~2 min/company); M8 can be trained on whatever coverage exists (run `kmp_resignation_scraper.py` → `kmp_resignation_features.py` → `assemble_dataset.py` → `train.py`/`evaluate.py`), and its reported result should be read against the coverage noted in the paper at the time it was trained.
 
-**XGBoost config:** `n_estimators=500`, `max_depth=4`, `lr=0.05`, `subsample=0.8`, `colsample=0.8`, early stopping on AUC-PR (patience=50), `scale_pos_weight` auto-set from class ratio.
+**XGBoost config:** `n_estimators=500`, `lr=0.05`, `subsample=0.8`, `colsample=0.8`, early stopping on validation AUC-PR (patience=50), `scale_pos_weight` = train neg/pos ratio. `max_depth` ∈ {1,2,3,4,6} × `min_child_weight` ∈ {1,10,50} is selected per model on validation AUC-PR (`XGB_GRID` in `train.py`); the earlier fixed `max_depth=4` scores near chance on validation once boundary rows are purged, and is kept only as a sensitivity check (`robustness/seeds.csv`).
+
+**Baselines (`src/modeling/baselines.py`):** B1 logistic regression, B2 random forest (both on the 16 informative M2 features, regularisation chosen on validation), B3 rank-by-60-day-volatility rule, B4 rank-by-pledge-% rule. On the current test split the volatility rule is the strongest ranker (see `results_table.csv`); any claimed model gain must be read against it.
+
+**Robustness (`src/modeling/robustness.py` → `data/processed/robustness/`):** paired bootstrap differences, 10-seed retraining, expanding-window walk-forward folds (2021, 2022, 2023–24H1, tuned inside each fold), COVID-quarter exclusion, pledged vs. unpledged subgroups, crash-onset detection, and pledge-coverage-by-year.
 
 **M6 (GRU) config:** 8-quarter window, 2-layer bidirectional GRU (hidden=32) + additive attention pooling, `BCEWithLogitsLoss` with a pos_weight matching XGBoost's `scale_pos_weight`, early stopping on validation AUC-PR (patience=20, max 200 epochs). Requires `torch` (CPU is sufficient for this dataset size).
 
@@ -137,9 +141,15 @@ A company-quarter is labeled as a crash event if:
 max_drawdown(t, t+180d) >= 30%
 ```
 
-Ten seed cases are always labeled positive regardless of drawdown magnitude (DHFL 2019Q3, ZEEL 2019Q3, RELCAPITAL 2019Q3, YESBANK 2020Q1, FRETAIL 2020Q3, ZEEMEDIA 2019Q3, ILFSENGG 2018Q4, ADANIENT 2023Q1, RCOM 2019Q2, JETAIRWAYS 2019Q1). If the positive class remains below 20 events after full collection, threshold auto-lowers to 25%.
+Labels come from measured drawdowns only. Ten well-known episodes (DHFL 2019Q3, ZEEL 2019Q3, RELCAPITAL 2019Q3, YESBANK 2020Q1, FRETAIL 2020Q3, ZEEMEDIA 2019Q3, ILFSENGG 2018Q4, ADANIENT 2023Q1, RCOM 2019Q2, JETAIRWAYS 2019Q1) are checked against the measured labels in `data/labels/reference_crash_check.csv` (7 detected; DHFL and ILFSENGG have no price data; ADANIENT 2023Q1 is mis-timed, 15% drawdown) but are no longer forced positive. If the positive class remains below 20 events, threshold auto-lowers to 25%.
 
-**Temporal split:** Train 2015Q1-2020Q4 | Val 2021Q1-2022Q4 | Test 2023Q1-2024Q4. No look-ahead leakage.
+**Temporal split:** Train 2015Q1-2020Q4 | Val 2021Q1-2022Q4 | Test 2023Q1-2024Q4, with point-in-time controls:
+- pledge and tone features lagged one quarter to their publication dates;
+- rows without a full 182-day forward price window are `censored` (test effectively ends 2024Q2);
+- rows whose label window crosses the end of their split (2020Q3-Q4, 2022Q3-Q4) are `purged`;
+- imputation uses training-split medians only.
+
+**Pledge quarter basis:** pledge rows are keyed to calendar quarters. Data scraped before 2026-11-27 used fiscal-quarter numbers with the calendar year (Mar-2020 → "2020Q4") and was migrated by `scripts/fix_pledge_quarter_basis.py`.
 
 ---
 
@@ -173,9 +183,11 @@ python -m src.scraping.employee_reviews_scraper   # checks robots.txt; 0% covera
 python -m src.features.employee_sentiment_features
 python -m src.features.assemble_dataset
 python -m src.modeling.train
+python -m src.modeling.baselines
 python -m src.modeling.evaluate
-python -m src.modeling.train_timeseries  # M6, run after evaluate so it appends to results_table.csv
+python -m src.modeling.train_timeseries  # M6, separate process (torch/xgboost OpenMP clash); appends to results_table.csv
 python -m src.modeling.shap_analysis
+python -m src.modeling.robustness        # after M6, so M6 is in the paired bootstrap
 ```
 
 **Near-real-time transcript monitoring.** `src/scraping/realtime_transcript_monitor.py` re-checks transcript sources for newly-published earnings calls, scores only the new ones, and refreshes the dataset + a live M4 risk score. It is not scheduled automatically — invoke it on whatever cadence you want (e.g. a cron entry):
@@ -225,6 +237,10 @@ nsepython>=2.0        seaborn>=0.13.0        plotly>=5.18.0
 ## Limitations
 
 - Positive class is small in absolute terms (historically significant but rare events)
+- Pledge disclosures exist in the scrape only from 2018 onward, so pledge availability is confounded with calendar time
+- Financial ratios (Screener.in) were unavailable for every row and are a constant -1; `market_cap_log` is log(close price), not market capitalisation
+- The 30% drawdown label is not volatility-adjusted; a rank-by-volatility rule is a strong baseline
+- Universe is a hardcoded 262-name snapshot including known distress cases (not survivorship-free)
 - Transcript coverage is incomplete for smaller-cap companies
 - Threshold-based labeling may mislabel distress events that were subsequently reversed
 - LLM tone extraction quality degrades for Hindi-English code-switched earnings calls

@@ -11,7 +11,7 @@ import pandas as pd
 from pathlib import Path
 from sklearn.metrics import (roc_auc_score, average_precision_score,
                               precision_recall_curve, f1_score,
-                              precision_score, recall_score)
+                              precision_score, recall_score, brier_score_loss)
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 from src.utils.config import PROCESSED_DIR, MODELS_DIR, RANDOM_SEED
@@ -56,7 +56,37 @@ def recall_at_precision(y_true: np.ndarray, y_score: np.ndarray, min_precision: 
     return 0.0
 
 
-def evaluate_model(model_dict: dict, test_df: pd.DataFrame, model_name: str) -> dict:
+def recall_at_top_k(y_true: np.ndarray, y_score: np.ndarray, k_pct: float = 0.10) -> float:
+    """Share of all positives captured in the top k% of scores."""
+    k = max(1, int(len(y_score) * k_pct))
+    top_idx = np.argsort(y_score)[::-1][:k]
+    return float(y_true[top_idx].sum() / max(1, y_true.sum()))
+
+
+def f1_optimal_threshold(y_true: np.ndarray, y_score: np.ndarray) -> float:
+    """Threshold maximising F1; chosen on validation, applied unchanged to test."""
+    prec, rec, thresh = precision_recall_curve(y_true, y_score)
+    f1 = 2 * prec[:-1] * rec[:-1] / np.clip(prec[:-1] + rec[:-1], 1e-12, None)
+    return float(thresh[int(np.nanargmax(f1))])
+
+
+def score_model(model_dict: dict, data: pd.DataFrame) -> np.ndarray:
+    features = [f for f in model_dict["features"] if f in data.columns]
+    X = data[features].fillna(model_dict.get("fill_values", {})).fillna(0)
+    return model_dict["model"].predict_proba(X)[:, 1]
+
+
+def threshold_metrics(y_true, y_score, thr, prefix):
+    y_pred = (y_score >= thr).astype(int)
+    return {
+        f"f1_{prefix}": round(f1_score(y_true, y_pred, zero_division=0), 4),
+        f"precision_{prefix}": round(precision_score(y_true, y_pred, zero_division=0), 4),
+        f"recall_{prefix}": round(recall_score(y_true, y_pred, zero_division=0), 4),
+    }
+
+
+def evaluate_model(model_dict: dict, test_df: pd.DataFrame, model_name: str,
+                   val_df: pd.DataFrame = None) -> dict:
     model = model_dict["model"]
     features = model_dict["features"]
 
@@ -87,6 +117,18 @@ def evaluate_model(model_dict: dict, test_df: pd.DataFrame, model_name: str) -> 
     auc_roc_lo, auc_roc_hi = bootstrap_ci(y_test, y_score, roc_auc_score)
     auc_pr_lo, auc_pr_hi = bootstrap_ci(y_test, y_score, average_precision_score)
 
+    is_rule = bool(getattr(model, "is_rule", False))
+    extra = {"recall_top10pct": round(recall_at_top_k(y_test, y_score, 0.10), 4),
+             "brier": None if is_rule else round(brier_score_loss(y_test, y_score), 4),
+             "threshold_val_f1": None, "f1_val_threshold": None,
+             "precision_val_threshold": None, "recall_val_threshold": None}
+    if val_df is not None and not is_rule and len(val_df) and val_df["crash_label"].sum() > 0:
+        thr = f1_optimal_threshold(val_df["crash_label"].values, score_model(model_dict, val_df))
+        extra["threshold_val_f1"] = round(thr, 4)
+        extra.update(threshold_metrics(y_test, y_score, thr, "val_threshold"))
+    if is_rule:
+        f1 = prec = rec = np.nan
+
     return {
         "model": model_name,
         "test_samples": len(y_test),
@@ -102,6 +144,9 @@ def evaluate_model(model_dict: dict, test_df: pd.DataFrame, model_name: str) -> 
         "f1_default_threshold": round(f1, 4),
         "precision_default": round(prec, 4),
         "recall_default": round(rec, 4),
+        **extra,
+        "_scores": y_score,
+        "_index": test_df.index.values,
     }
 
 
@@ -156,15 +201,28 @@ def run_phase_3b():
         "M8_full_plus_kmp": test_kmp_imputed,
     }
 
+    # Validation sets mirror the test sets (used only to pick a decision threshold)
+    val_df = df[df["split"] == "val"].copy()
+    val_sets = {name: val_df for name in test_sets}
+    val_sets["M3_tone_only"] = val_df[val_df["tone_available"] == 1]
+    if "employee_review_available" in val_df.columns:
+        val_sets["M7_full_plus_employee"] = val_df[(val_df["tone_available"] == 1) &
+                                                    (val_df["employee_review_available"] == 1)]
+
     results = []
+    score_frames = []
     for model_file in model_files:
         model_name = model_file.stem
         try:
             with open(model_file, "rb") as f:
                 model_dict = pickle.load(f)
             test_data = test_sets.get(model_name, test_df)
-            metrics = evaluate_model(model_dict, test_data, model_name)
+            metrics = evaluate_model(model_dict, test_data, model_name,
+                                     val_df=val_sets.get(model_name, val_df))
             if metrics:
+                score_frames.append(pd.DataFrame({
+                    "row_index": metrics.pop("_index"), "model": model_name,
+                    "score": metrics.pop("_scores")}))
                 results.append(metrics)
                 logger.info(f"{model_name}: AUC-ROC={metrics['auc_roc']}, AUC-PR={metrics['auc_pr']}")
         except Exception as e:
@@ -179,7 +237,9 @@ def run_phase_3b():
     # Sort by model name for consistent ordering
     model_order = ["M1_pledge_only", "M2_pledge_price_fin", "M3_tone_only",
                    "M4_full", "M5_baseline_no_tone", "M6_gru_timeseries",
-                   "M7_full_plus_employee", "M8_full_plus_kmp"]
+                   "M7_full_plus_employee", "M8_full_plus_kmp",
+                   "B1_logistic_regression", "B2_random_forest",
+                   "B3_rule_volatility", "B4_rule_pledge"]
     results_df["_order"] = results_df["model"].apply(
         lambda m: model_order.index(m) if m in model_order else 99
     )
@@ -187,6 +247,13 @@ def run_phase_3b():
 
     out_path = PROCESSED_DIR / "results_table.csv"
     results_df.to_csv(out_path, index=False)
+
+    # Per-row test scores (long format) so paired comparisons and figures
+    # can be reproduced without re-scoring; keyed to master_dataset rows.
+    scores = pd.concat(score_frames, ignore_index=True)
+    keys = df[["nse_symbol", "quarter", "crash_label"]]
+    scores = scores.merge(keys, left_on="row_index", right_index=True).drop(columns="row_index")
+    scores.to_parquet(PROCESSED_DIR / "test_scores.parquet", index=False)
 
     print("\n" + "="*80)
     print("MODEL EVALUATION RESULTS")

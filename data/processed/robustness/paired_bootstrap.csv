@@ -1,0 +1,9 @@
+comparison,meaning,d_auc_roc,d_auc_roc_lo,d_auc_roc_hi,d_auc_pr,d_auc_pr_lo,d_auc_pr_hi,p_auc_roc_le_0
+M2_pledge_price_fin - M1_pledge_only,add market features,0.1584,0.1071,0.2066,0.0132,-0.0181,0.0455,0.0
+M4_full - M5_baseline_no_tone,add LLM tone,-0.0054,-0.0087,-0.0021,-0.0022,-0.0052,0.0006,0.9995
+M8_full_plus_kmp - M4_full,add resignations,0.0012,-0.0013,0.0036,-0.0007,-0.0042,0.0021,0.1865
+M6_gru_timeseries - M4_full,GRU vs XGBoost,-0.1012,-0.1552,-0.0467,0.0486,-0.0045,0.1104,0.9995
+M2_pledge_price_fin - B1_logistic_regression,XGBoost vs logistic regression,-0.0582,-0.0847,-0.03,-0.0811,-0.1195,-0.043,1.0
+M2_pledge_price_fin - B2_random_forest,XGBoost vs random forest,0.0592,0.0316,0.089,0.0233,0.0097,0.0435,0.0
+M2_pledge_price_fin - B3_rule_volatility,XGBoost vs volatility rule,-0.1228,-0.1557,-0.0866,-0.1255,-0.1992,-0.0599,1.0
+M1_pledge_only - B4_rule_pledge,pledge model vs pledge rule,0.1193,0.0657,0.1755,0.0662,0.0216,0.1351,0.0

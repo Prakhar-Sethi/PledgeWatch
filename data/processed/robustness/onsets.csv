@@ -1,0 +1,5 @@
+model,onsets,top10pct_cutoff,flagged_top10pct,val_threshold,flagged_val_threshold
+M2_pledge_price_fin,66,0.4726,9,0.1861,44
+M4_full,66,0.4815,10,0.1143,60
+M6_gru_timeseries,66,0.6818,14,0.4568,24
+B1_logistic_regression,66,0.5788,13,0.4576,42

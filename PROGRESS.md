@@ -1,7 +1,7 @@
 === CURRENT STATUS ===
-Last completed step: Phase 3C: SHAP Analysis
+Last completed step: Phase 3A2: Train Time-Series Model (M6)
 Next step to run: (see log)
-Overall progress: 54/18 steps done
+Overall progress: 70/18 steps done
 Blocking issues: None
 =====================
 
@@ -68,3 +68,19 @@ Blocking issues: None
 [DONE] 2026-11-15 13:14 | Phase 3B: Evaluate Models | Evaluated 6 models; best AUC-ROC=0.7215
 [DONE] 2026-11-15 13:14 | Phase 3A2: Train Time-Series Model (M6) | M6 (GRU+attention) AUC-ROC=0.5858, AUC-PR=0.1937. Best XGBoost variant AUC-ROC=0.7215 -> M6 UNDERPERFORMS XGBoost.
 [DONE] 2026-11-15 13:14 | Phase 3C: SHAP Analysis | SHAP analysis complete; 6 figures saved to paper/figures/
+[DONE] 2026-11-27 23:38 | Phase 2A: Pledge Features | Computed pledge features for 247 companies, 9885 rows
+[DONE] 2026-11-27 23:38 | Phase 2F: KMP Resignation Features | KMP resignation features: 9584/9885 company-quarters checked (238/247 companies), 569 quarters with >=1 resignation
+[DONE] 2026-11-27 23:40 | Phase 1D: Crash Event Labels | Labeled 10480 company-quarters; crash=1: 1704, crash=0: 8776; threshold=30%; 0 news-verified
+[DONE] 2026-11-27 23:43 | Phase 2B: Financial Features | Financial features for 247 companies, 9885 rows
+[DONE] 2026-11-27 23:43 | Phase 2D: Assemble Dataset | Master dataset: 9885 rows, 1649 positives, 949 with tone features
+[DONE] 2026-11-27 23:43 | Phase 3A: Train Models | Trained 6/5 models: ['M1_pledge_only', 'M2_pledge_price_fin', 'M3_tone_only', 'M4_full', 'M5_baseline_no_tone', 'M8_full_plus_kmp']
+[DONE] 2026-11-27 23:43 | Phase 3A3: Baseline Models | Trained 4 baselines on 16 features
+[DONE] 2026-11-27 23:43 | Phase 3B: Evaluate Models | Evaluated 8 models; best AUC-ROC=0.7782
+[DONE] 2026-11-28 00:49 | Phase 3A: Train Models | Trained 6/5 models: ['M1_pledge_only', 'M2_pledge_price_fin', 'M3_tone_only', 'M4_full', 'M5_baseline_no_tone', 'M8_full_plus_kmp']
+[DONE] 2026-11-28 00:49 | Phase 3A3: Baseline Models | Trained 4 baselines on 16 features
+[DONE] 2026-11-28 00:50 | Phase 3B: Evaluate Models | Evaluated 10 models; best AUC-ROC=0.8429
+[DONE] 2026-11-28 00:50 | Phase 3A2: Train Time-Series Model (M6) | M6 (GRU+attention) AUC-ROC=0.6134, AUC-PR=0.1890. Best XGBoost variant AUC-ROC=0.8429 -> M6 UNDERPERFORMS XGBoost.
+[DONE] 2026-11-28 00:50 | Phase 3C: SHAP Analysis | SHAP analysis complete; 6 figures saved to paper/figures/
+[DONE] 2026-11-28 00:51 | Phase 3D: Robustness Analyses | Robustness outputs written: paired_bootstrap, seeds, walk_forward, covid_excluded, subgroups, onsets
+[DONE] 2026-11-28 00:53 | Phase 3D: Robustness Analyses | Robustness outputs written: paired_bootstrap, seeds, walk_forward, covid_excluded, subgroups, onsets, pledge_coverage, pledge_observed_training
+[DONE] 2026-11-28 00:54 | Phase 3A2: Train Time-Series Model (M6) | M6 (GRU+attention) AUC-ROC=0.6134, AUC-PR=0.1890. Best XGBoost variant AUC-ROC=0.7201 -> M6 UNDERPERFORMS XGBoost.

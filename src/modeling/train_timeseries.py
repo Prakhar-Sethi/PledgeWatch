@@ -24,8 +24,9 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 from src.utils.config import PROCESSED_DIR, MODELS_DIR, RANDOM_SEED
 from src.utils.helpers import logger, update_progress
 from src.modeling.train import PLEDGE_FEATURES, PRICE_FIN_FEATURES, TONE_FEATURES
-from src.modeling.evaluate import bootstrap_ci, precision_at_top_k, recall_at_precision
-from sklearn.metrics import roc_auc_score, average_precision_score, f1_score, precision_score, recall_score
+from src.modeling.evaluate import (bootstrap_ci, precision_at_top_k, recall_at_precision,
+                                   recall_at_top_k, f1_optimal_threshold, threshold_metrics)
+from sklearn.metrics import roc_auc_score, average_precision_score, f1_score, precision_score, recall_score, brier_score_loss
 
 SEQ_FEATURES = PLEDGE_FEATURES + PRICE_FIN_FEATURES + TONE_FEATURES
 WINDOW = 8
@@ -52,7 +53,9 @@ def build_sequences(df: pd.DataFrame, features: list):
     for feat in TONE_FEATURES:
         if feat in df.columns:
             df[feat] = df[feat].fillna(-1)
-    df[avail] = df[avail].fillna(df[avail].median())
+    # Impute with training-split medians only (matches the XGBoost models;
+    # medians over all splits would leak test-period feature distributions).
+    df[avail] = df[avail].fillna(df.loc[df["split"] == "train", avail].median())
 
     seqs, labels, splits, meta = [], [], [], []
     for symbol, g in df.groupby("nse_symbol"):
@@ -183,6 +186,7 @@ def run_phase_3a2():
     with torch.no_grad():
         test_logits = model(Xt_test)
         y_score = torch.sigmoid(test_logits).numpy()
+        val_score = torch.sigmoid(model(Xt_val)).numpy()
 
     if y_test.sum() == 0:
         logger.warning("M6: no positive labels in test set.")
@@ -216,7 +220,12 @@ def run_phase_3a2():
         "f1_default_threshold": round(f1_score(y_test, y_pred, zero_division=0), 4),
         "precision_default": round(precision_score(y_test, y_pred, zero_division=0), 4),
         "recall_default": round(recall_score(y_test, y_pred, zero_division=0), 4),
+        "recall_top10pct": round(recall_at_top_k(y_test, y_score, 0.10), 4),
+        "brier": round(float(brier_score_loss(y_test, y_score)), 4),
     }
+    thr = f1_optimal_threshold(y_val, val_score)
+    result_row["threshold_val_f1"] = round(thr, 4)
+    result_row.update(threshold_metrics(y_test, y_score, thr, "val_threshold"))
 
     results_path = PROCESSED_DIR / "results_table.csv"
     if results_path.exists():
@@ -240,7 +249,9 @@ def run_phase_3a2():
     other_results = PROCESSED_DIR / "results_table.csv"
     try:
         all_results = pd.read_csv(other_results)
-        xgb_rows = all_results[all_results["model"] != MODEL_NAME]
+        # XGBoost variants only (M-prefixed, not M6); baselines are B-prefixed
+        xgb_rows = all_results[all_results["model"].str.startswith("M") &
+                               (all_results["model"] != MODEL_NAME)]
         if not xgb_rows.empty:
             xgb_best = xgb_rows["auc_roc"].max()
     except Exception:

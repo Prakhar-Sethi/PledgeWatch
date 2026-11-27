@@ -12,7 +12,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 from src.utils.config import PROCESSED_DIR, LABELS_DIR, TRAIN_END, VAL_END, RAW_DIR
-from src.scraping.build_crash_labels import SEED_CRASHES
 from src.utils.helpers import logger, update_progress
 
 
@@ -158,7 +157,7 @@ def run_phase_2d():
     # Exclude label-censored rows: a company-quarter's label is only observed if
     # daily prices cover the whole 182-day forward window. Rows past the end of
     # the price data (or before a stock's first listing / after delisting) would
-    # otherwise silently default to crash_label=0. Seed crashes are kept.
+    # otherwise silently default to crash_label=0.
     price_dir = RAW_DIR / "nse_prices"
     first_last = {}
     for sym in base_df["nse_symbol"].unique():
@@ -172,8 +171,6 @@ def run_phase_2d():
                 pass
 
     def _observed(row) -> bool:
-        if (row["nse_symbol"], row["quarter"]) in SEED_CRASHES:
-            return True
         m = re.match(r"(\d{4})Q([1-4])", str(row["quarter"]))
         if not m or row["nse_symbol"] not in first_last:
             return False
@@ -184,6 +181,23 @@ def run_phase_2d():
     observed = base_df.apply(_observed, axis=1)
     base_df.loc[~observed, "split"] = "censored"
     logger.info(f"Label-censored rows excluded from all splits: {int((~observed).sum())}")
+
+    # Purge rows whose 182-day label window runs past the end of their own
+    # split. Their labels depend on prices from the next split's period, so
+    # keeping them would let training (or early stopping) see outcomes that
+    # overlap the evaluation period (purged split, Lopez de Prado 2018).
+    def _window_end(q: str):
+        m = re.match(r"(\d{4})Q([1-4])", str(q))
+        if not m:
+            return pd.NaT
+        return (pd.Period(f"{m.group(1)}Q{m.group(2)}", freq="Q").end_time.normalize()
+                + pd.Timedelta(days=182))
+
+    w_end = base_df["quarter"].map(_window_end)
+    purge = (((base_df["split"] == "train") & (w_end > pd.Timestamp(TRAIN_END))) |
+             ((base_df["split"] == "val") & (w_end > pd.Timestamp(VAL_END))))
+    base_df.loc[purge, "split"] = "purged"
+    logger.info(f"Purged boundary rows (label window crosses split end): {int(purge.sum())}")
 
     # Add sortable quarter for ordering
     base_df["quarter_sort"] = base_df["quarter"].apply(quarter_to_sortable)

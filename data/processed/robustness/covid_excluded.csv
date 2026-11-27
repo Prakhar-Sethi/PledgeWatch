@@ -1,0 +1,5 @@
+model,training,train_rows,train_positives,n,positives,auc_roc,auc_pr,precision_top10pct
+M2,full train,4389,1113,1432,94,0.7201,0.1426,0.1049
+M2,COVID quarters removed,3959,729,1432,94,0.7916,0.2644,0.2448
+M4,full train,4389,1113,1432,94,0.7147,0.1403,0.1119
+M4,COVID quarters removed,3959,729,1432,94,0.7979,0.2512,0.2378
